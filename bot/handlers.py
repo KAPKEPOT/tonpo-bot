@@ -10,6 +10,7 @@ from database.repositories import UserRepository, TradeRepository
 from services.notification import NotificationService
 from services.subscription import SubscriptionService
 from utils.formatters import format_balance, format_positions, format_trade_history
+from utils.app_info import escape_markdown, get_app_info
 from config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -128,11 +129,12 @@ class CommandHandlers:
         
     async def about(self, update: Update, context: CallbackContext):
         """Handle /about command"""
+        info = get_app_info()
         about_text = (
-            "*🤖 About FX Signal Copier*\n\n"
-            "Version: 2.0.0\n"
-            "Author: Your Name\n"
-            "License: Proprietary\n\n"
+            f"*🤖 About {escape_markdown(info.name)}*\n\n"
+            f"Version: {escape_markdown(info.version)}\n"
+            f"Author: {escape_markdown(info.author)}\n"
+            f"License: {escape_markdown(info.license)}\n\n"
             
             "*Features:*\n"
             "• Automated trade execution\n"
@@ -145,7 +147,7 @@ class CommandHandlers:
             "Any MetaTrader 5 broker\n\n"
             
             "*Support:*\n"
-            "Join our community @fx_signal_copier"
+            "Join our community @Tonpo-Bot"
         )
         
         await update.message.reply_text(about_text, parse_mode=ParseMode.MARKDOWN)

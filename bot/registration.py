@@ -156,7 +156,7 @@ class RegistrationHandler:
             return ConversationHandler.END
     
     async def _verify_credentials(self, update: Update, context: CallbackContext) -> int:
-    	"""Send credentials to CMG, store only what comes back"""
+    	"""Send credentials to gateway, store only what comes back"""
     	user_id = update.effective_user.id
     	query = update.callback_query
     	
@@ -169,14 +169,14 @@ class RegistrationHandler:
     		if not self.execution_provider:
     			raise RuntimeError("Gateway not available — please try again later")
     			
-    		# Forward to CMG — bot never touches these again after this call
+    		# Forward to gateway — bot never touches these again after this call
     		success, message, creds = await self.execution_provider.register_user(
     		    telegram_id=user_id,
     		    mt5_account=account,
     		    mt5_password=password,
     		    mt5_server=server,
     		)
-    		# Wipe from memory immediately — CMG owns them now
+    		# Wipe from memory immediately — gateway owns them now
     		del account, password, server
     		
     		if not success:
