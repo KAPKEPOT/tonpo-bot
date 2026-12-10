@@ -1,4 +1,4 @@
-# fx/utils/constants.py
+# tnp/utils/constants.py
 
 # Time constants
 SECONDS_IN_MINUTE = 60

@@ -1,4 +1,4 @@
-# fx/utils/__init__.py
+# tnp/utils/__init__.py
 from .logger import setup_logging, get_logger
 from .formatters import (
     format_trade_calculation, format_balance, format_positions,
