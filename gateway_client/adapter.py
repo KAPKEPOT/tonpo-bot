@@ -2,6 +2,7 @@
 import asyncio
 import logging
 from typing import Optional, Dict, Any, List
+import socket
 
 from tonpo import (
     TonpoClient,
@@ -186,22 +187,36 @@ class GatewayManager:
 
         logger.info("GatewayManager initialised")
 
-    async def start(self):
-        """Health-check the gateway and mark the manager as ready."""
-        logger.info("GatewayManager starting — checking gateway health...")
+    async def start(self) -> bool:
+        """Health-check the gateway. Returns True only if it is usable."""
+        host, port = self.gateway_config.host, self.gateway_config.port
+        logger.info("GatewayManager starting — checking gateway health at %s:%s", host, port)
+        
+        try:
+            socket.getaddrinfo(host, port)
+        except socket.gaierror as e:
+            self._ready_error = f"Gateway host {host!r} cannot be resolved: {e}"
+            logger.error(self._ready_error)
+            return False
+            
         try:
             async with TonpoClient.admin(self.gateway_config) as client:
                 healthy = await client.health_check()
-            if healthy:
-                self._ready.set()
-                logger.info("GatewayManager ready ✅")
-            else:
-                self._ready_error = "Gateway health check returned unhealthy"
-                logger.error(self._ready_error)
-        except Exception as e:
-            self._ready_error = f"Gateway unreachable: {e}"
-            logger.error(self._ready_error)
-
+          except Exception as e:
+              self._ready_error = f"Gateway unreachable at {host}:{port}: {e}"
+              logger.error(self._ready_error)
+              return False
+          
+          if not healthy:
+              self._ready_error = f"Gateway {host}:{port} health check returned unhealthy"
+              logger.error(self._ready_error)
+              return False
+          
+          self._ready.set()
+          self._ready_error = None
+          logger.info("GatewayManager ready")
+          return True
+          
     async def stop(self):
         """Close all open clients."""
         logger.info("GatewayManager stopping...")
@@ -380,9 +395,13 @@ class ExecutionProvider:
         self.use_gateway              = use_gateway
         self.gateway_manager: Optional[GatewayManager] = None
 
-    async def initialize(self, tonpo_config: Optional[TonpoConfig] = None):
+    async def initialize(self, tonpo_config: Optional[TonpoConfig] = None) -> bool:
         self.gateway_manager = GatewayManager(tonpo_config)
-        await self.gateway_manager.start()
+        return await self.gateway_manager.start()
+    
+    @property
+    def ready_error(self) -> Optional[str]:
+        return self.gateway_manager._ready_error if self.gateway_manager else "not initialised"
 
     async def shutdown(self):
         if self.gateway_manager:
