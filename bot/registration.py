@@ -183,8 +183,8 @@ class RegistrationHandler:
     			raise RuntimeError(message)
     		
     		# Bot only stores the routing keys
-    		gateway_api_key    = creds['gateway_api_key']
-    		gateway_account_id = creds['gateway_account_id']
+    		gateway_api_key    = creds['tonpo_api_key']
+    		gateway_account_id = creds['tonpo_account_id']
     		
     		existing = self.user_repo.get_by_telegram_id(user_id)
     		if existing:
@@ -235,7 +235,12 @@ class RegistrationHandler:
     			pass
     		
     		# Strip raw HTML from gateway/nginx errors
-    		user_msg = "Gateway connection error. Please try again later." \
+    		INFRA_MARKERS = ("cannot be resolved", "unreachable", "Name or service not known", "Connection refused", "timed out", "Gateway")
+    		if any(m.lower() in error_str.lower() for m in INFRA_MARKERS):
+    		    user_msg = "The trading service is temporarily unavailable. Please try again in a few minutes."
+    		else:
+    		    user_msg = error_str[:150]
+    		    
             if '<html>' in error_str.lower() else error_str[:150]
     		await query.edit_message_text(
     		    f"❌ *Registration error*\n\n{user_msg}\n\n"

@@ -202,17 +202,21 @@ class Bot:
         logger.info("Initializing async services...")
         
         # Always initialize gateway
-        try:
-        	await self.execution_provider.initialize(settings.gateway_config)
-        	self._load_gateway_credentials()
-        	logger.info("Gateway initialized successfully")
-        except Exception as e:
-        	logger.error(f"Gateway initialization failed: {e}")
+        ok = await self.execution_provider.initialize(settings.gateway_config)
+        if ok:
+            self._load_gateway_credentials()
+            logger.info("Gateway initialized successfully")
+        else:
+            logger.error(
+                "Gateway NOT ready (%s). Trading is disabled until it is reachable.",
+                self.execution_provider.ready_error,
+            )
 
         # Inject into handlers regardless of gateway success/failure
         self.registration.execution_provider = self.execution_provider
         self.trading.execution_provider = self.execution_provider
-        self.trading.mt5_manager_ready.set()
+        if ok:
+            self.trading.mt5_manager_ready.set()
         self.settings_handler.execution_provider = self.execution_provider
         
         from telegram import BotCommandScopeChat
