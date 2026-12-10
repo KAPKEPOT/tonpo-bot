@@ -1,4 +1,4 @@
-# core/pips.py
+# tnp/core/pips.py
 def base_symbol(symbol: str) -> str:
     return symbol.upper()[:6]   # 6-char FX and metals; index and crypto need their own rule
 

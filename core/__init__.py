@@ -1,4 +1,4 @@
-# fx/core/__init__.py
+# tnp/core/__init__.py
 from .models import TradeSignal, CalculatedTrade, Position, AccountInfo
 from .parser import SignalParser, SignalValidator, SignalEnricher
 from .risk_engine import RiskEngine, PositionSizeCalculator, RiskRewardCalculator

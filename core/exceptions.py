@@ -1,4 +1,4 @@
-# fx/core/exceptions.py
+# tnp/core/exceptions.py
 class FXSignalCopierError(Exception):
     """Base exception for all application errors"""
     pass

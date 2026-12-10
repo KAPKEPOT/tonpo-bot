@@ -1,4 +1,4 @@
-# fx/core/models.py
+# tnp/core/models.py
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any, Union
 from datetime import datetime, timezone
@@ -9,6 +9,9 @@ from config.constants import OrderType
 
 def _utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+BUY_TYPES = frozenset({OrderType.BUY, OrderType.BUY_LIMIT, OrderType.BUY_STOP})
+SELL_TYPES = frozenset({OrderType.SELL, OrderType.SELL_LIMIT, OrderType.SELL_STOP})
 
 @dataclass
 class TradeSignal:
@@ -52,9 +55,6 @@ class TradeSignal:
     def is_pending_order(self) -> bool:
         """Check if this is a pending order (limit/stop)"""
         return self.is_limit_order or self.is_stop_order
-    
-    BUY_TYPES = frozenset({OrderType.BUY, OrderType.BUY_LIMIT, OrderType.BUY_STOP})
-    SELL_TYPES = frozenset({OrderType.SELL, OrderType.SELL_LIMIT, OrderType.SELL_STOP})
     
     @property
     def is_buy(self) -> bool:
@@ -576,6 +576,15 @@ class UserPreferences:
     notify_daily_report: bool = False
     auto_trading_enabled: bool = False
     language: str = 'en'
+    max_risk_per_trade: float = 0.05        # fraction
+    min_risk_per_trade: float = 0.001       # fraction
+    min_stop_loss_pips: int = 10
+    max_stop_loss_pips: int = 500
+    min_take_profit_pips: int = 10
+    max_take_profit_pips: int = 1000
+    min_risk_reward: float = 1.0
+    split_multiple_tps: bool = True
+    symbol_risk_overrides: Dict[str, float] = field(default_factory=dict)
     
     def is_symbol_allowed(self, symbol: str) -> bool:
         """Check if symbol is allowed for trading"""
@@ -597,16 +606,16 @@ class UserPreferences:
             'notify_on_error': self.notify_on_error,
             'notify_daily_report': self.notify_daily_report,
             'auto_trading_enabled': self.auto_trading_enabled,
-            'language': self.language
-            max_risk_per_trade: float = 0.05
-            min_risk_per_trade: float = 0.001
-            min_stop_loss_pips: int = 10
-            max_stop_loss_pips: int = 500
-            min_take_profit_pips: int = 10
-            max_take_profit_pips: int = 1000
-            min_risk_reward: float = 1.0
-            split_multiple_tps: bool = True
-            symbol_risk_overrides: Dict[str, float] = field(default_factory=dict)
+            'language': self.language,
+            'max_risk_per_trade': self.max_risk_per_trade,
+            'min_risk_per_trade': self.min_risk_per_trade,
+            'min_stop_loss_pips': self.min_stop_loss_pips,
+            'max_stop_loss_pips': self.max_stop_loss_pips,
+            'min_take_profit_pips': self.min_take_profit_pips,
+            'max_take_profit_pips': self.max_take_profit_pips,
+            'min_risk_reward': self.min_risk_reward,
+            'split_multiple_tps': self.split_multiple_tps,
+            'symbol_risk_overrides': self.symbol_risk_overrides,
         }
 
 

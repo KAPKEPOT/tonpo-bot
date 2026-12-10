@@ -1,4 +1,4 @@
-# fx/core/validators.py
+# tnp/core/validators.py
 import re
 from typing import Tuple, Optional, List, Dict, Any
 from datetime import datetime, time

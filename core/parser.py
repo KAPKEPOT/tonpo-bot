@@ -1,4 +1,4 @@
-# fx/core/parser.py
+# tnp/core/parser.py
 import re
 import json
 from typing import Optional, List, Dict, Any, Tuple
@@ -414,7 +414,7 @@ class SignalParser:
             except ValueError:
                 raise SignalParseError(f"Invalid entry price: {parts[3]}")
         elif len(parts) >= 3 and parts[2].lower() == 'at':
-                raise SignalParseError("Missing price after 'at'")
+            raise SignalParseError("Missing price after 'at'")
         
         # Parse second line: SL and TP
         second_line = lines[1].upper()
@@ -429,12 +429,7 @@ class SignalParser:
         except ValueError:
             raise SignalParseError(f"Invalid stop loss: {sl_match.group(1)}")
         
-        take_profits = []
-        if tp_match:
-            try:
-                take_profits.append(float(tp_match.group(1)))
-            except ValueError:
-                pass
+        take_profits = [float(x) for x in tps_raw]
         
         if not take_profits:
             raise SignalParseError("Take profit not found in TradingView format")
@@ -451,7 +446,7 @@ class SignalParser:
             symbol=symbol,
             entry=entry,
             stop_loss=stop_loss,
-            take_profits = [float(x) for x in tps_raw]
+            take_profits=take_profits,
             metadata={'source': 'tradingview', 'raw': text}
         )
         
