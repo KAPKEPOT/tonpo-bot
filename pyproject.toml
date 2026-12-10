@@ -10,11 +10,10 @@ readme = "README.md"
 authors = [
     {name = "KAPKEPOT", email = "carbon-crumb-churn@duck.com"}
 ]
-license = {text = "MIT"}
+license = "MIT"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Financial and Insurance Industry",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
@@ -39,6 +38,12 @@ dependencies = [
 
 [project.scripts]
 tonpo-bot = "main:main"
+
+[tool.setuptools.packages.find]
+include = ["bot*", "core*", "config*", "database*", "services*", "utils*"]
+
+[tool.setuptools]
+py-modules = ["main"]
 
 [tool.black]
 line-length = 100
@@ -65,7 +70,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["fx_signal_copier"]
+source = ["bot", "core", "config", "database", "services", "utils"]
 omit = ["tests/*"]
 
 [tool.coverage.report]
