@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     @property
     def gateway_config(self) -> 'GatewayConfig':
         """Get gateway configuration as a GatewayConfig object"""
-        from gateway_client import GatewayConfig
-        return GatewayConfig(
+        from tonpo import TonpoConfig
+        return TonpoConfig(
             host=self.GATEWAY_HOST,
             port=self.GATEWAY_PORT,
             use_ssl=self.GATEWAY_USE_SSL,
