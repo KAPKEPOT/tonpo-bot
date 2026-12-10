@@ -202,21 +202,21 @@ class GatewayManager:
         try:
             async with TonpoClient.admin(self.gateway_config) as client:
                 healthy = await client.health_check()
-          except Exception as e:
-              self._ready_error = f"Gateway unreachable at {host}:{port}: {e}"
-              logger.error(self._ready_error)
-              return False
-          
-          if not healthy:
-              self._ready_error = f"Gateway {host}:{port} health check returned unhealthy"
-              logger.error(self._ready_error)
-              return False
-          
-          self._ready.set()
-          self._ready_error = None
-          logger.info("GatewayManager ready")
-          return True
-          
+        except Exception as e:
+            self._ready_error = f"Gateway unreachable at {host}:{port}: {e}"
+            logger.error(self._ready_error)
+            return False
+        
+        if not healthy:
+            self._ready_error = f"Gateway {host}:{port} health check returned unhealthy"
+            logger.error(self._ready_error)
+            return False
+            
+        self._ready.set()
+        self._ready_error = None
+        logger.info("GatewayManager ready")
+        return True
+        
     async def stop(self):
         """Close all open clients."""
         logger.info("GatewayManager stopping...")
