@@ -48,16 +48,12 @@ class TradeExecutor:
         self.pending_trades = {}
     
     async def _get_connection(self, user_id: int):
-        """
-        Get a connection through ExecutionProvider (preferred) or mt5_manager (fallback).
-        This is the single point where all connection routing happens.
-        """
         if self.execution_provider:
+            gm = self.execution_provider.gateway_manager
+            if gm is None or not gm.is_ready:
+                raise RuntimeError("Gateway is not available; the trade was not placed.")
             return await self.execution_provider.get_connection(user_id)
-        elif self.mt5_manager:
-            return await self.mt5_manager.get_connection(user_id)
-        else:
-            raise TradeExecutionError("No execution provider or MT5 manager available")
+        return await self.mt5_manager.get_connection(user_id)
     
     async def execute_trade(self, user_id: int, signal_text: str, 
                            context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
