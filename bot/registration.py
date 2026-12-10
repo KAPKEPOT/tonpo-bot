@@ -232,16 +232,16 @@ class RegistrationHandler:
     			    mt_connected=False,
     			)
     		except Exception:
-    			pass
+    			logger.exception("Failed to clear gateway credentials for user %s", user_id)
     		
-    		# Strip raw HTML from gateway/nginx errors
+    		# Raw HTML (nginx/proxy pages) and infrastructure errors are never shown to users
     		INFRA_MARKERS = ("cannot be resolved", "unreachable", "Name or service not known", "Connection refused", "timed out", "Gateway")
-    		if any(m.lower() in error_str.lower() for m in INFRA_MARKERS):
+    		lowered = error_str.lower()
+    		if '<html' in lowered or any(m.lower() in lowered for m in INFRA_MARKERS):
     		    user_msg = "The trading service is temporarily unavailable. Please try again in a few minutes."
     		else:
     		    user_msg = error_str[:150]
     		    
-            if '<html>' in error_str.lower() else error_str[:150]
     		await query.edit_message_text(
     		    f"❌ *Registration error*\n\n{user_msg}\n\n"
     		    "Please check your credentials and try /register again.",
