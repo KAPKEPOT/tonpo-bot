@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Tonpo-Bot"
-version = "0.1.2"
+version = "0.1.3"
 description = "Telegram Bot for MetaTrader 5 Trading"
 readme = "README.md"
 authors = [
