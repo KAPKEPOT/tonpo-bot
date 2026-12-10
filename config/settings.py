@@ -6,7 +6,7 @@ from typing import Annotated, List, Literal, Optional, Dict, Any
 from pydantic_settings import BaseSettings, SettingsConfigDict, NoDecode
 from pydantic import field_validator, Field
 from dotenv import load_dotenv
-from config.constants import SUBSCRIPTION_TIERSfrom config.constants import SUBSCRIPTION_TIERS
+from config.constants import SUBSCRIPTION_TIERS
 
 # Load environment variables from .env file
 #load_dotenv()
