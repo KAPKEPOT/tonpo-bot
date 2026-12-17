@@ -24,7 +24,6 @@ keywords = ["forex", "trading", "telegram", "bot", "metatrader"]
 requires-python = ">=3.9"
 dependencies = [
     "python-telegram-bot>=22.6",
-    "metaapi-cloud-sdk>=29.1.1",
     "sqlalchemy>=2.0.46",
     "alembic>=1.18.4",
     "psycopg2-binary>=2.9.9",
