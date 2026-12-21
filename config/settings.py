@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict, NoDecode
 from pydantic import field_validator, Field
 from dotenv import load_dotenv
 from config.constants import SUBSCRIPTION_TIERS
+from config.project_meta import PROJECT_NAME, read_project_metadata
 
 # Load environment variables from .env file
 #load_dotenv()
