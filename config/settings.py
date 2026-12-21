@@ -10,6 +10,8 @@ from config.constants import SUBSCRIPTION_TIERS
 
 # Load environment variables from .env file
 #load_dotenv()
+# Read once at import time from the pyproject.toml in the source tree.
+_META = read_project_metadata()
 
 class Settings(BaseSettings):
     """
@@ -23,9 +25,11 @@ class Settings(BaseSettings):
     )
     
     # App Info
-    APP_NAME: str = "Tonpo Bot"
-    APP_VERSION: str = "0.1.2"
-    APP_DESCRIPTION: str = "Telegram Bot for MetaTrader 5 Trading"
+    APP_NAME: str = _META.name if _META else PROJECT_NAME
+    APP_VERSION: str = _META.version if _META else "unknown"
+    APP_AUTHOR: str = _META.author if _META else "unknown"
+    APP_LICENSE: str = _META.license if _META else "unknown"
+    APP_DESCRIPTION: str = _META.description if _META else ""
     DEBUG: bool = Field(False, validation_alias='DEBUG')
     
     # Gateway settings
@@ -245,7 +249,3 @@ class Settings(BaseSettings):
 
 # Create global settings instance
 settings = Settings()
-
-# Validate critical settings
-#if not settings.ENCRYPTION_KEY:
-#    raise ValueError("ENCRYPTION_KEY must be set in production")
