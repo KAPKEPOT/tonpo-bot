@@ -6,6 +6,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)](https://t.me/BotFather)
+[![.github/workflows/quality-check.yml](https://github.com/TonpoLabs/tonpo-py/actions/workflows/quality-check.yml/badge.svg)](https://github.com/TonpoLabs/tonpo-py/actions/workflows/quality-check.yml)
 [![License](https://img.shields.io/badge/License-MIT-red.svg)](LICENSE)
 
 **A Telegram trading bot for MetaTrader 5. Executes forex trades automatically from signals with smart risk management and subscription tiers.**
@@ -20,12 +21,12 @@
 
 Tonpo Bot is a **Telegram trading bot** that:
 
-- 🤖 **Executes trades automatically** — send a signal, bot executes on your MT5 instantly
-- 📊 **Smart risk management** — automatic position sizing based on your configured risk %
-- 💰 **Subscriptions** — Free, Basic, Pro, Enterprise tiers with usage limits
-- 💳 **Crypto payments** — USDT and BTC with automatic on-chain verification
-- 📈 **Live dashboard** — check balance, positions, P&L directly from Telegram
-- 🔐 **Secure** — your MT5 credentials never stored locally
+-  **Executes trades automatically** — send a signal, bot executes on your MT5 instantly
+-  **Smart risk management** — automatic position sizing based on your configured risk %
+-  **Subscriptions** — Free, Basic, Pro, Enterprise tiers with usage limits
+-  **Crypto payments** — USDT and BTC with automatic on-chain verification
+-  **Live dashboard** — check balance, positions, P&L directly from Telegram
+-  **Secure** — your MT5 credentials never stored locally
 
 This bot uses the **[Tonpo SDK](https://github.com/TonpoLabs/tonpo-py)** to communicate with the Tonpo Gateway to execute trades.
 
@@ -90,28 +91,6 @@ pip install -r requirements.txt
 ```bash
 cp .env.example .env
 nano .env
-```
-
-**Essential variables:**
-
-```env
-# Telegram
-BOT_TOKEN=your_bot_token_from_botfather
-ADMIN_USER_IDS=your_telegram_user_id   # comma-separated for multiple admins
-
-# Database
-DATABASE_URL=postgresql://tonpo:yourpassword@localhost:5432/tonpo_bot
-
-# Redis
-REDIS_URL=redis://localhost:6379/0
-
-# Security (generate with: python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())")
-ENCRYPTION_KEY=your-32-byte-base64-key
-
-# Tonpo Gateway (the service this bot uses)
-GATEWAY_HOST=your-tonpo-gateway-host.com
-GATEWAY_PORT=443
-GATEWAY_USE_SSL=true
 ```
 
 ### 3. Create Database
@@ -228,7 +207,7 @@ Bot calculates position size (smart risk management)
 Bot calls Tonpo SDK (tonpo-py)
         │
         ▼
-Tonpo Gateway executes on MT5
+Gateway executes on MT5
         │
         ▼
 Trade executed in < 2 seconds
