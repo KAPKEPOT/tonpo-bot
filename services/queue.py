@@ -1,7 +1,6 @@
 # fx/services/queue.py
 import asyncio
-import json
-from typing import Any, Dict, Optional, Callable
+from typing import Any, Dict, Optional
 from datetime import timedelta
 import logging
 from celery import Celery
@@ -51,7 +50,6 @@ class QueueService:
         def send_notification(self, user_id: int, message: str, notification_type: str):
             """Send notification to user"""
             # This will be called from the bot
-            from services.notification import NotificationService
 
             # Implementation in bot layer
             pass

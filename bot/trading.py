@@ -1,7 +1,6 @@
 # fx/bot/trading.py
 import asyncio
 import logging
-import telegram
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import (
@@ -11,7 +10,6 @@ from telegram.ext import (
     CallbackQueryHandler,
     filters,
 )
-from sqlalchemy.orm import Session
 
 from database.repositories import UserRepository
 from services.trade_executor import TradeExecutor

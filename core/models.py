@@ -1,9 +1,7 @@
 # tnp/core/models.py
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any, Union
+from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
-from decimal import Decimal
-import json
 
 from config.constants import OrderType
 

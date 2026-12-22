@@ -1,7 +1,6 @@
 # fx/bot/message_utils.py
 import logging
 import telegram
-from telegram import Update
 from typing import Optional, Any
 
 logger = logging.getLogger(__name__)

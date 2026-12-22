@@ -1,7 +1,7 @@
 # fx/services/analytics.py
 from datetime import datetime, timedelta
-from typing import Dict, Any, List, Optional
-from sqlalchemy import func, and_
+from typing import Dict, Any, List
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 import logging
 

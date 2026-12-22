@@ -12,7 +12,6 @@ rate_limit_per_second to the seeded plans.
 """
 
 from alembic import op
-import sqlalchemy as sa
 
 revision = "006"
 down_revision = "005"

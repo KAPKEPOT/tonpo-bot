@@ -9,11 +9,9 @@ from tonpo import (
     TonpoConfig,
     AccountLoginFailedError,
     AccountTimeoutError,
-    TonpoConnectionError,
     TonpoError,
 )
 
-from config.settings import settings
 
 logger = logging.getLogger(__name__)
 

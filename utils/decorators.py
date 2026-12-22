@@ -3,7 +3,7 @@ import asyncio
 import functools
 import time
 import logging
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 from datetime import datetime, timedelta
 
 from utils.logger import get_logger

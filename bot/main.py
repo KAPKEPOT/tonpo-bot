@@ -631,7 +631,7 @@ class Bot:
                         )
                         await asyncio.sleep(5)  # Prevent tight loop on error
             except asyncio.CancelledError:
-                logger.info(f"run_every task cancelled")
+                logger.info("run_every task cancelled")
                 raise
 
         async def process_expired():

@@ -1,13 +1,12 @@
 # tnp/core/risk_engine.py
 import math
 from typing import Dict, Any, List, Optional, Tuple
-from decimal import Decimal
 import logging
 
 from core.models import TradeSignal, CalculatedTrade
 from core.exceptions import RiskError
 from config.constants import JPY_SYMBOLS
-from core.exceptions import RiskError, PositionSizeError
+from core.exceptions import PositionSizeError
 from config.settings import settings
 
 logger = logging.getLogger(__name__)

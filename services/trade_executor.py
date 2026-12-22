@@ -3,13 +3,12 @@
 Trade executor service.
 """
 
-import asyncio
 from typing import Dict, Any, Optional, List
 from datetime import datetime
 import logging
 from sqlalchemy.orm import Session
 
-from core.models import TradeSignal, CalculatedTrade
+from core.models import TradeSignal
 from services.signal_processor import SignalProcessor
 
 # from core.parser import SignalParser

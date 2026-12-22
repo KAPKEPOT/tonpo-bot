@@ -1,12 +1,12 @@
 # fx/services/notification.py
 from typing import Dict, Any, Optional, List
-from datetime import datetime, timedelta
+from datetime import datetime
 import asyncio
 import logging
 from sqlalchemy.orm import Session
 
 from database.repositories import NotificationRepository, UserRepository
-from database.models import Notification, User
+from database.models import User
 from config.settings import settings
 
 logger = logging.getLogger(__name__)

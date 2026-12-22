@@ -15,7 +15,6 @@ from sqlalchemy import (
     ForeignKey,
     Text,
     Index,
-    UniqueConstraint,
     Numeric,
 )
 from sqlalchemy.orm import relationship, validates

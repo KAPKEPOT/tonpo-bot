@@ -4,12 +4,11 @@ Repository pattern for database operations
 Provides a clean abstraction over SQLAlchemy sessions
 """
 
-from typing import Optional, List, Dict, Any, Union
+from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_, desc, func
+from sqlalchemy import or_, desc
 from datetime import datetime, timedelta
 import logging
-from contextlib import contextmanager
 
 from .models import (
     User,
@@ -17,8 +16,6 @@ from .models import (
     Trade,
     ConnectionLog,
     Notification,
-    SubscriptionPlan,
-    ApiUsage,
 )
 
 logger = logging.getLogger(__name__)
@@ -43,7 +40,7 @@ class BaseRepository:
         """Execute a query, recovering from broken transaction state"""
         try:
             return query_fn()
-        except Exception as e:
+        except Exception:
             # Session may be in a failed transaction - rollback and retry once
             try:
                 self.session.rollback()

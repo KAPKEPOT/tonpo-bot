@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from database.models import User, SubscriptionPlan
 from database.repositories import UserRepository
-from config.settings import settings
 from core.exceptions import SubscriptionError
 
 logger = logging.getLogger(__name__)

@@ -7,7 +7,7 @@ Replaces PicklePersistence — atomic writes, no corruption on crash.
 import json
 import logging
 from copy import deepcopy
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
 from telegram.ext import BasePersistence

@@ -1,6 +1,5 @@
 # fx/bot/callbacks.py
 import logging
-from typing import Dict, Any, Optional
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import CallbackContext
@@ -10,9 +9,7 @@ from database.repositories import UserRepository, TradeRepository
 from services.notification import NotificationService
 from services.subscription import SubscriptionService
 from bot.keyboards import (
-    get_settings_keyboard,
     get_plans_keyboard,
-    get_confirmation_keyboard,
     get_pagination_keyboard,
 )
 from bot.message_utils import safe_edit_message
@@ -284,7 +281,7 @@ class CallbackHandlers:
                     )
                     return
 
-                from gateway_client.client import GatewayClient, GatewayConfig
+                from gateway_client.client import GatewayClient
                 from config.settings import settings
 
                 client = GatewayClient(settings.gateway_config)

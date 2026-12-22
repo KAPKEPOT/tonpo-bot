@@ -4,7 +4,7 @@ import time
 import asyncio  # ← ADD THIS IMPORT!
 from datetime import datetime, timezone
 from functools import wraps
-from typing import Callable, Dict, Any, Optional
+from typing import Callable, Optional
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import CallbackContext
@@ -375,7 +375,7 @@ class PerformanceMiddleware:
 
                     return result
 
-                except Exception as e:
+                except Exception:
                     # End tracking - failure
                     self.tracker.end_operation(operation_id, "failed")
                     raise

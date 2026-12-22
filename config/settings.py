@@ -1,11 +1,9 @@
 # tnp/config/settings.py
 import base64
-import os
 import json
-from typing import Annotated, List, Literal, Optional, Dict, Any
+from typing import Annotated, List, Literal, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict, NoDecode
 from pydantic import field_validator, Field
-from dotenv import load_dotenv
 from config.constants import SUBSCRIPTION_TIERS
 from config.project_meta import PROJECT_NAME, read_project_metadata
 

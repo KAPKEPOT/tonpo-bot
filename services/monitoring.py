@@ -5,11 +5,9 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 import logging
 from sqlalchemy.orm import Session
-import os
 
 from database.models import SystemMetric, User, Trade, ConnectionLog
 from services.cache import CacheService
-from config.settings import settings
 
 logger = logging.getLogger(__name__)
 

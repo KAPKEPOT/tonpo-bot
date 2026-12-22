@@ -1,6 +1,5 @@
 # fx/bot/handlers.py
 import logging
-from datetime import datetime
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import CallbackContext
@@ -9,7 +8,7 @@ from sqlalchemy.orm import Session
 from database.repositories import UserRepository, TradeRepository
 from services.notification import NotificationService
 from services.subscription import SubscriptionService
-from utils.formatters import format_balance, format_positions, format_trade_history
+from utils.formatters import format_trade_history
 from utils.app_info import escape_markdown, get_app_info
 from config.settings import settings
 

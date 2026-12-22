@@ -1,6 +1,6 @@
 # fx/bot/keyboards.py
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 
 
 def get_confirmation_keyboard() -> InlineKeyboardMarkup:

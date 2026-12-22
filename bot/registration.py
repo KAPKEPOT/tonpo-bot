@@ -1,6 +1,6 @@
 # fx/bot/registration.py
 import logging
-from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove
+from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import (
     ConversationHandler,
@@ -16,7 +16,6 @@ from services.auth import AuthService, EncryptionService
 
 # from services.mt5_manager import MT5ConnectionManager
 # MT5ConnectionManager removed — gateway handles MT5 connections now
-from services.notification import NotificationService
 from core.validators import CredentialsValidator
 
 # from gateway_client import ExecutionProvider, GatewayConfig
@@ -48,7 +47,6 @@ class RegistrationHandler:
 
     async def initialize(self):
         """Initialize the execution provider"""
-        from config.settings import settings
 
         await self.execution_provider.initialize(settings.gateway_config)
 

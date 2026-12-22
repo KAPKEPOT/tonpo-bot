@@ -4,7 +4,6 @@ from typing import Tuple, Optional, Any, Dict, List
 from datetime import datetime
 
 from config.settings import settings
-from utils.exceptions import ValidationError
 
 
 def validate_email(email: str) -> Tuple[bool, Optional[str]]:
