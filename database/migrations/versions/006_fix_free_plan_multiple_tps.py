@@ -10,11 +10,12 @@ but free users should not have multiple TP support (it's a paid feature).
 Also adds missing columns: supports_api, max_symbols, max_connections,
 rate_limit_per_second to the seeded plans.
 """
+
 from alembic import op
 import sqlalchemy as sa
 
-revision = '006'
-down_revision = '005'
+revision = "006"
+down_revision = "005"
 branch_labels = None
 depends_on = None
 
@@ -26,7 +27,7 @@ def upgrade():
         SET supports_multiple_tps = false 
         WHERE tier = 'free'
     """)
-    
+
     # Also set correct values for fields that were missing in seed
     op.execute("""
         UPDATE subscription_plans SET 
@@ -37,7 +38,7 @@ def upgrade():
             support_priority = 'low'
         WHERE tier = 'free'
     """)
-    
+
     op.execute("""
         UPDATE subscription_plans SET 
             supports_api = false,
@@ -47,7 +48,7 @@ def upgrade():
             support_priority = 'normal'
         WHERE tier = 'basic'
     """)
-    
+
     op.execute("""
         UPDATE subscription_plans SET 
             supports_api = true,
@@ -57,7 +58,7 @@ def upgrade():
             support_priority = 'high'
         WHERE tier = 'pro'
     """)
-    
+
     op.execute("""
         UPDATE subscription_plans SET 
             supports_api = true,

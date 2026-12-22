@@ -34,7 +34,9 @@ JWT_DEFAULT_LIFETIME = timedelta(hours=24)
 
 
 def _env_file_has_key(path: Path) -> bool:
-    return path.exists() and bool(_ENV_KEY_LINE.search(path.read_text(encoding="utf-8")))
+    return path.exists() and bool(
+        _ENV_KEY_LINE.search(path.read_text(encoding="utf-8"))
+    )
 
 
 def _append_key_to_env_file(path: Path, key: str) -> None:
@@ -70,12 +72,16 @@ def _fernet() -> Fernet:
     try:
         return Fernet(key.encode())
     except ValueError as exc:
-        raise RuntimeError("ENCRYPTION_KEY is not a valid Fernet key (32 url-safe base64 bytes).") from exc
+        raise RuntimeError(
+            "ENCRYPTION_KEY is not a valid Fernet key (32 url-safe base64 bytes)."
+        ) from exc
 
 
 def _pbkdf2(salt: bytes) -> PBKDF2HMAC:
     # A PBKDF2HMAC object is single-use: create a new one for each derive or verify.
-    return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=PBKDF2_ITERATIONS)
+    return PBKDF2HMAC(
+        algorithm=hashes.SHA256(), length=32, salt=salt, iterations=PBKDF2_ITERATIONS
+    )
 
 
 class EncryptionService:
@@ -96,10 +102,14 @@ class EncryptionService:
             return self.cipher.decrypt(encrypted_data.encode()).decode()
         except InvalidToken as exc:
             # Never include the value in the message or the log.
-            raise ValueError("Stored value cannot be decrypted (wrong or changed ENCRYPTION_KEY).") from exc
+            raise ValueError(
+                "Stored value cannot be decrypted (wrong or changed ENCRYPTION_KEY)."
+            ) from exc
 
     @staticmethod
-    def hash_password(password: str, salt: Optional[bytes] = None) -> Tuple[bytes, bytes]:
+    def hash_password(
+        password: str, salt: Optional[bytes] = None
+    ) -> Tuple[bytes, bytes]:
         if salt is None:
             salt = os.urandom(16)
         return _pbkdf2(salt).derive(password.encode()), salt
@@ -116,7 +126,9 @@ class EncryptionService:
 class AuthService:
     """User checks, API keys, JWT tokens and webhook signatures."""
 
-    def __init__(self, db_session: Session, encryption: Optional[EncryptionService] = None) -> None:
+    def __init__(
+        self, db_session: Session, encryption: Optional[EncryptionService] = None
+    ) -> None:
         self.db = db_session
         self.user_repo = UserRepository(db_session)
         self.encryption = encryption or EncryptionService()
@@ -158,7 +170,9 @@ class AuthService:
             "subscription_tier": user.subscription_tier,
         }
 
-    def generate_jwt(self, user_id: int, expires_delta: Optional[timedelta] = None) -> str:
+    def generate_jwt(
+        self, user_id: int, expires_delta: Optional[timedelta] = None
+    ) -> str:
         now = datetime.now(timezone.utc)
         lifetime = expires_delta if expires_delta is not None else JWT_DEFAULT_LIFETIME
         payload = {"user_id": user_id, "iat": now, "exp": now + lifetime}

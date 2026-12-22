@@ -6,12 +6,13 @@ from typing import Optional, Any
 
 logger = logging.getLogger(__name__)
 
+
 async def safe_edit_message(
     query: telegram.CallbackQuery,
     text: str,
     parse_mode: Optional[str] = None,
     reply_markup: Optional[Any] = None,
-    **kwargs
+    **kwargs,
 ) -> bool:
     """
     Safely edit a message, ignoring "Message not modified" errors.
@@ -19,10 +20,7 @@ async def safe_edit_message(
     """
     try:
         await query.edit_message_text(
-            text=text,
-            parse_mode=parse_mode,
-            reply_markup=reply_markup,
-            **kwargs
+            text=text, parse_mode=parse_mode, reply_markup=reply_markup, **kwargs
         )
         return True
     except telegram.error.BadRequest as e:

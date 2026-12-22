@@ -1,4 +1,5 @@
 """Read [project] metadata straight from pyproject.toml (standard library only, no install)."""
+
 from __future__ import annotations
 
 import re
@@ -90,7 +91,9 @@ def read_project_metadata(start: Optional[Path] = None) -> Optional[ProjectMeta]
         body = _project_table(path.read_text(encoding="utf-8"))
         if _string_value(body, "name") != PROJECT_NAME:
             continue
-        top_level = re.sub(r"^\s*authors\s*=\s*\[.*?\]", "", body, flags=re.MULTILINE | re.DOTALL)
+        top_level = re.sub(
+            r"^\s*authors\s*=\s*\[.*?\]", "", body, flags=re.MULTILINE | re.DOTALL
+        )
         version = _string_value(top_level, "version")
         if not version:
             return None  # dynamic version: caller falls back
