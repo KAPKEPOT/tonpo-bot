@@ -3,10 +3,11 @@
 PostgreSQL-backed persistence for python-telegram-bot.
 Replaces PicklePersistence — atomic writes, no corruption on crash.
 """
+
 import json
 import logging
 from copy import deepcopy
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
 from telegram.ext import BasePersistence
@@ -17,10 +18,10 @@ from database.database import db_manager
 
 logger = logging.getLogger(__name__)
 
-_CONV_KEY   = "conversations"
-_USER_KEY   = "user_data"
-_CHAT_KEY   = "chat_data"
-_BOT_KEY    = "bot_data"
+_CONV_KEY = "conversations"
+_USER_KEY = "user_data"
+_CHAT_KEY = "chat_data"
+_BOT_KEY = "bot_data"
 _CALLBACK_KEY = "callback_data"
 
 
@@ -70,9 +71,9 @@ class DBPersistence(BasePersistence):
     def __init__(self):
         super().__init__()
         self._conversations: Dict = {}
-        self._user_data: Dict     = {}
-        self._chat_data: Dict     = {}
-        self._bot_data: Dict      = {}
+        self._user_data: Dict = {}
+        self._chat_data: Dict = {}
+        self._bot_data: Dict = {}
         self._callback_data: Optional[CDCData] = None
         self._loaded = False
 
@@ -80,11 +81,11 @@ class DBPersistence(BasePersistence):
         if self._loaded:
             return
         try:
-            self._conversations  = _load(_CONV_KEY)  or {}
-            self._user_data      = {int(k): v for k, v in (_load(_USER_KEY)  or {}).items()}
-            self._chat_data      = {int(k): v for k, v in (_load(_CHAT_KEY)  or {}).items()}
-            self._bot_data       = _load(_BOT_KEY)   or {}
-            self._callback_data  = _load(_CALLBACK_KEY)
+            self._conversations = _load(_CONV_KEY) or {}
+            self._user_data = {int(k): v for k, v in (_load(_USER_KEY) or {}).items()}
+            self._chat_data = {int(k): v for k, v in (_load(_CHAT_KEY) or {}).items()}
+            self._bot_data = _load(_BOT_KEY) or {}
+            self._callback_data = _load(_CALLBACK_KEY)
             self._loaded = True
             logger.info("DBPersistence: state loaded from database")
         except Exception as e:
@@ -107,7 +108,7 @@ class DBPersistence(BasePersistence):
             self._conversations[name].pop(key, None)
         else:
             # Guard: never persist a coroutine (would cause TypeError on pickle too)
-            if hasattr(new_state, 'cr_frame'):
+            if hasattr(new_state, "cr_frame"):
                 logger.error(
                     f"DBPersistence: refusing to save coroutine as conversation state "
                     f"for '{name}'. Did you forget 'await'?"
