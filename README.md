@@ -21,12 +21,12 @@
 
 Tonpo Bot is a **Telegram trading bot** that:
 
--  **Executes trades automatically** — send a signal, bot executes on your MT5 instantly
--  **Smart risk management** — automatic position sizing based on your configured risk %
--  **Subscriptions** — Free, Basic, Pro, Enterprise tiers with usage limits
--  **Crypto payments** — USDT and BTC with automatic on-chain verification
--  **Live dashboard** — check balance, positions, P&L directly from Telegram
--  **Secure** — your MT5 credentials never stored locally
+- 🤖 **Executes trades automatically** — send a signal, bot executes on your MT5 instantly
+- 📊 **Smart risk management** — automatic position sizing based on your configured risk %
+- 💰 **Subscriptions** — Free, Basic, Pro, Enterprise tiers with usage limits
+- 💳 **Crypto payments** — USDT and BTC with automatic on-chain verification
+- 📈 **Live dashboard** — check balance, positions, P&L directly from Telegram
+- 🔐 **Secure** — your MT5 credentials never stored locally
 
 This bot uses the **[Tonpo SDK](https://github.com/TonpoLabs/tonpo-py)** to communicate with the Tonpo Gateway to execute trades.
 
