@@ -1,4 +1,4 @@
-# fx/database/repositories.py
+# tnp/database/repositories.py
 """
 Repository pattern for database operations
 Provides a clean abstraction over SQLAlchemy sessions

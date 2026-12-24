@@ -1,6 +1,6 @@
-# fx/database/__init__.py
+# tnp/database/__init__.py
 """
-Database package for FX Signal Copier
+Database package for Tonpo Bot
 """
 
 from .database import DatabaseManager, get_db

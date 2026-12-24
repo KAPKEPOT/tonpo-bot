@@ -1,6 +1,6 @@
-# fx/database/models.py
+# tnp/database/models.py
 """
-Database models for FX Signal Copier
+Database models for Tonpo Bot
 """
 
 from sqlalchemy import (
