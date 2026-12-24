@@ -5,13 +5,18 @@ import logging
 
 from core.models import TradeSignal, CalculatedTrade
 from core.exceptions import RiskError
-from config.constants import JPY_SYMBOLS
 from core.exceptions import PositionSizeError
 from config.settings import settings
+from core.pips import base_symbol, pip_size
 
 logger = logging.getLogger(__name__)
 
+_LOT_UNITS = {"XAUUSD": 100, "XAGUSD": 5000}  # troy oz per lot (verify with broker)
 
+
+def _lot_units(symbol: str) -> int:
+    return _LOT_UNITS.get(base_symbol(symbol), 100_000)
+    
 class PositionSizeCalculator:
     """
     Calculates position sizes based on risk parameters
@@ -34,6 +39,7 @@ class PositionSizeCalculator:
         symbol: str,
         max_size: Optional[float] = None,
         account_currency: str = "USD",
+        price: Optional[float] = None,
     ) -> float:
         """
         Calculate position size based on risk
@@ -66,7 +72,7 @@ class PositionSizeCalculator:
             raise RiskError(f"Stop loss pips must be positive, got {stop_loss_pips}")
 
         # Get pip value for symbol
-        pip_value = self._get_pip_value(symbol)
+        pip_value = self._get_pip_value(symbol, price)
 
         # Calculate risk amount in account currency
         risk_amount = balance * risk_percentage
@@ -76,10 +82,10 @@ class PositionSizeCalculator:
         raw_size = risk_amount / (stop_loss_pips * pip_value)
 
         # Round to standard lot increments (0.01 for most brokers)
-        position_size = math.floor(raw_size * 100) / 100
+        position_size = math.floor(raw_size * 100 + 1e-9) / 100
 
         # Apply maximum size limit
-        if max_size and position_size > max_size:
+        if max_size is not None and position_size > max_size:
             logger.info(f"Position size {position_size} capped at {max_size}")
             position_size = max_size
 
@@ -89,7 +95,7 @@ class PositionSizeCalculator:
             raise PositionSizeError(
                 f"Risk too small for minimum lot: raw size {raw_size:.4f} < {min_size}"
             )
-            position_size = min_size
+            #position_size = min_size
 
         return position_size
 
@@ -131,36 +137,15 @@ class PositionSizeCalculator:
         """
         Calculate required margin for a position
         """
-        # Simplified margin calculation
-        LOT_UNITS = {
-            "XAUUSD": 100,
-            "XAGUSD": 5000,
-        }  # troy oz per lot (verify with your broker)
-
-        def lot_units(symbol: str) -> int:
-            return LOT_UNITS.get(base_symbol(symbol), 100_000)
-
+        contract_size = _lot_units(symbol)
         notional_value = position_size * contract_size * price
         margin = notional_value / leverage
 
         return margin
 
-    def _get_pip_value(self, symbol: str) -> float:
-        """
-        Get pip value in account currency for 1 standard lot
-        """
-        if "XAU" in symbol or "GOLD" in symbol:
-            return self.pip_values["xauusd"]
-        elif "XAG" in symbol or "SILVER" in symbol:
-            return self.pip_values["xagusd"]
-        elif "JPY" in symbol:
-            # For JPY pairs, pip value is approximately 1000/price
-            # This is simplified - actual value depends on current price
-            return 9.0  # Approximate for USDJPY around 110
-        elif "BTC" in symbol or "ETH" in symbol:
-            return self.pip_values["crypto"]
-        else:
-            return self.pip_values["forex"]
+    def _get_pip_value(self, symbol: str, price: Optional[float] = None) -> float:
+        """Pip value in USD for 1 standard lot (same source as monetary values)."""
+        return RiskRewardCalculator._get_pip_value_in_currency(symbol, "USD", price)
 
 
 class RiskRewardCalculator:
@@ -175,6 +160,9 @@ class RiskRewardCalculator:
         """
         Calculate risk/reward ratio
         """
+        if not take_profits:
+            raise RiskError("At least one take profit is required")
+            
         risk = abs(entry - stop_loss)
         if risk == 0:
             return {
@@ -216,12 +204,13 @@ class RiskRewardCalculator:
         stop_loss_pips: int,
         symbol: str,
         account_currency: str = "USD",
+        price: Optional[float] = None,
     ) -> float:
         """
         Calculate monetary risk in account currency
         """
         pip_value = RiskRewardCalculator._get_pip_value_in_currency(
-            symbol, account_currency
+            symbol, account_currency, price
         )
         return position_size * pip_value * stop_loss_pips
 
@@ -232,12 +221,13 @@ class RiskRewardCalculator:
         symbol: str,
         split_position: bool = True,
         account_currency: str = "USD",
+        price: Optional[float] = None,
     ) -> List[float]:
         """
         Calculate monetary reward for each TP
         """
         pip_value = RiskRewardCalculator._get_pip_value_in_currency(
-            symbol, account_currency
+            symbol, account_currency, price
         )
 
         if split_position and len(take_profit_pips) > 1:
@@ -249,38 +239,33 @@ class RiskRewardCalculator:
     @staticmethod
     def _get_pip_multiplier(symbol: str) -> float:
         """Get pip multiplier for symbol"""
-        if symbol == "XAUUSD":
-            return 0.1
-        elif symbol == "XAGUSD":
-            return 0.001
-        elif any(jpy in symbol for jpy in JPY_SYMBOLS):
-            return 0.01
-        else:
-            return 0.0001
+        return pip_size(symbol)
 
     @staticmethod
-    def _get_pip_value_in_currency(symbol: str, currency: str = "USD") -> float:
-        """
-        Get pip value for 1 standard lot in account currency
-        Simplified - actual value depends on current exchange rates
-        """
-        base_pip_value = 10.0  # $10 per pip for standard lot
-
-        if currency == "USD":
-            return base_pip_value
-        elif currency == "EUR":
-            return base_pip_value * 0.85  # Approximate EUR/USD
-        elif currency == "GBP":
-            return base_pip_value * 0.75  # Approximate GBP/USD
+    def _get_pip_value_in_currency(
+        symbol: str, currency: str = "USD", price: Optional[float] = None
+    ) -> float:
+        """Account-currency value of one pip for one standard lot."""
+        s = base_symbol(symbol)
+        if s.startswith("XAU"):
+            base = 1.0
+        elif s.startswith("XAG"):
+            base = 0.1
+        elif s.endswith("JPY"):
+            if price is None or price <= 0:
+                raise RiskError("A price is required to value JPY pairs")
+            base = 1000.0 / price  # USD account; USDJPY quote
+        elif s.startswith(("BTC", "ETH")):
+            base = 1.0
         else:
-            return base_pip_value
-
+            base = 10.0
+        if currency == "EUR":
+            return base * 0.85  # approximate; replace with a live rate
+        if currency == "GBP":
+            return base * 0.75
+        return base
 
 class RiskEngine:
-    """
-    Main risk engine - orchestrates all risk calculations
-    """
-
     def __init__(self):
         self.position_calculator = PositionSizeCalculator()
         self.rr_calculator = RiskRewardCalculator()
@@ -296,6 +281,7 @@ class RiskEngine:
         balance: float,
         risk_factor: Optional[float] = None,
         user_settings: Optional[Dict[str, Any]] = None,
+        reference_price: Optional[float] = None,
     ) -> CalculatedTrade:
         """
         Calculate all trade metrics
@@ -315,27 +301,33 @@ class RiskEngine:
 
             # Apply global limits
             max_risk = user_settings.get("max_risk_per_trade", self.max_risk_per_trade)
-            if risk > max_risk:
-                logger.warning(f"Risk {risk} capped at {max_risk}")
-                risk = max_risk
-
+            if risk > max_risk + 1e-12:
+                raise RiskError(
+                    f"Requested risk {risk * 100:.2f}% exceeds your limit of {max_risk * 100:.2f}%"
+                )
+                
             min_risk = user_settings.get("min_risk_per_trade", self.min_risk_per_trade)
-            if risk < min_risk:
-                logger.warning(f"Risk {risk} raised to minimum {min_risk}")
-                risk = min_risk
+            if risk < min_risk - 1e-12:
+                raise RiskError(
+                    f"Requested risk {risk * 100:.2f}% is below the minimum of {min_risk * 100:.2f}%"
+                )
 
+        if not signal.take_profits:
+            raise RiskError("At least one take profit is required")
+        
+        entry = signal.entry if signal.entry is not None else reference_price
+        if entry is None or entry <= 0:
+            raise RiskError("Market orders need a reference price")
+        
         # Calculate stop loss in pips
-        if not signal.entry:
-            raise RiskError("Cannot calculate pips without entry price")
-
         stop_loss_pips = self.rr_calculator.calculate_pips(
-            signal.entry, signal.stop_loss, signal.symbol
+            entry, signal.stop_loss, signal.symbol
         )
 
         # Calculate take profits in pips
         take_profit_pips = []
         for tp in signal.take_profits:
-            pips = self.rr_calculator.calculate_pips(tp, signal.entry, signal.symbol)
+            pips = self.rr_calculator.calculate_pips(tp, entry, signal.symbol)
             take_profit_pips.append(pips)
 
         # Calculate position size
@@ -346,11 +338,12 @@ class RiskEngine:
             stop_loss_pips=stop_loss_pips,
             symbol=signal.symbol,
             max_size=max_size,
+            price=entry,
         )
 
         # Calculate monetary values
         potential_loss = self.rr_calculator.calculate_monetary_risk(
-            position_size, stop_loss_pips, signal.symbol
+            position_size, stop_loss_pips, signal.symbol, price=entry
         )
 
         # Determine if position should be split for multiple TPs
@@ -359,12 +352,12 @@ class RiskEngine:
         )
 
         potential_profits = self.rr_calculator.calculate_monetary_reward(
-            position_size, take_profit_pips, signal.symbol, split_position
+            position_size, take_profit_pips, signal.symbol, split_position, price=entry
         )
 
         # Calculate risk/reward
         rr_info = self.rr_calculator.calculate_rr(
-            signal.entry, signal.stop_loss, signal.take_profits
+            entry, signal.stop_loss, signal.take_profits
         )
 
         # Create calculated trade
@@ -427,7 +420,7 @@ class RiskEngine:
 
         # Check maximum risk per trade
         max_risk = user_settings.get("max_risk_per_trade", 0.05)
-        if calculated.risk_percentage / 100 > max_risk:
+        if calculated.risk_percentage / 100 > max_risk + 1e-12:
             errors.append(
                 f"Risk {calculated.risk_percentage:.1f}% > max {max_risk * 100:.1f}%"
             )
