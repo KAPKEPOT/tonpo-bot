@@ -1,4 +1,4 @@
-# fx/bot/settings.py
+# tnp/bot/settings.py
 import logging
 import asyncio
 from telegram import Update

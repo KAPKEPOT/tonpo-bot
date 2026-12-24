@@ -1,4 +1,4 @@
-# fx/bot/callbacks.py
+# tnp/bot/callbacks.py
 import logging
 from telegram import Update
 from telegram.constants import ParseMode

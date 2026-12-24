@@ -1,7 +1,7 @@
-# fx/bot/middleware.py
+# tnp/bot/middleware.py
 import logging
 import time
-import asyncio  # ← ADD THIS IMPORT!
+import asyncio
 from datetime import datetime, timezone
 from functools import wraps
 from typing import Callable, Optional
@@ -33,10 +33,8 @@ class AuthMiddleware:
         """
         Wrap a handler function with authentication check
         """
-
         @wraps(handler_func)
         async def wrapper(update: Update, context: CallbackContext, *args, **kwargs):
-            """Added *args, **kwargs to fix the error"""
             user_id = update.effective_user.id
 
             # Check if user exists and is active
@@ -70,7 +68,7 @@ class AuthMiddleware:
             # Call the original handler with ALL arguments
             return await handler_func(
                 update, context, *args, **kwargs
-            )  # ← Added await!
+            )
 
         return wrapper
 
@@ -78,10 +76,8 @@ class AuthMiddleware:
         """
         Wrap a handler function with admin authentication check
         """
-
         @wraps(handler_func)
         async def wrapper(update: Update, context: CallbackContext, *args, **kwargs):
-            """Added *args, **kwargs to fix the error"""
             user_id = update.effective_user.id
 
             # Check if user is admin
@@ -92,17 +88,12 @@ class AuthMiddleware:
             # Call the original handler with ALL arguments
             return await handler_func(
                 update, context, *args, **kwargs
-            )  # ← Added await!
+            )
 
         return wrapper
 
 
 class RateLimitMiddleware:
-    """
-    Rate limiting middleware to prevent abuse
-    Uses Redis for distributed rate limiting
-    """
-
     def __init__(self, cache_service: CacheService):
         self.cache = cache_service
         self.default_limits = {
@@ -115,12 +106,6 @@ class RateLimitMiddleware:
         }
 
     def check_rate_limit(self, user_id: int, action: str = "default") -> tuple:
-        """
-        Check if user has exceeded rate limit.
-        Uses plan-specific
-        Uses plan-specific rate_limit_per_second if available.
-        Returns (is_allowed, retry_after_seconds)
-        """
         limit, period = self.default_limits.get(action, self.default_limits["default"])
 
         # Try to get plan-specific multiplier
@@ -170,7 +155,6 @@ class RateLimitMiddleware:
             async def wrapper(
                 update: Update, context: CallbackContext, *args, **kwargs
             ):
-                """Added *args, **kwargs to fix the error"""
                 user_id = update.effective_user.id
 
                 # Check rate limit
@@ -187,7 +171,7 @@ class RateLimitMiddleware:
                 # Call the original handler with ALL arguments
                 return await handler_func(
                     update, context, *args, **kwargs
-                )  # ← Added await!
+                )
 
             return wrapper
 
@@ -291,7 +275,6 @@ class LoggingMiddleware:
 
         @wraps(handler_func)
         async def wrapper(update: Update, context: CallbackContext, *args, **kwargs):
-            """Added *args, **kwargs to fix the error"""
             start_time = time.time()
             user = update.effective_user
             chat = update.effective_chat
@@ -306,7 +289,7 @@ class LoggingMiddleware:
                 # Call handler with ALL arguments
                 result = await handler_func(
                     update, context, *args, **kwargs
-                )  # ← Added await!
+                )
 
                 # Log success
                 duration = time.time() - start_time
@@ -346,7 +329,6 @@ class PerformanceMiddleware:
             async def wrapper(
                 update: Update, context: CallbackContext, *args, **kwargs
             ):
-                """Added *args, **kwargs to fix the error"""
                 user_id = (
                     update.effective_user.id if update.effective_user else "unknown"
                 )
@@ -368,7 +350,7 @@ class PerformanceMiddleware:
                     # Call handler with ALL arguments
                     result = await handler_func(
                         update, context, *args, **kwargs
-                    )  # ← Added await!
+                    )
 
                     # End tracking - success
                     self.tracker.end_operation(operation_id, "success")
@@ -417,7 +399,7 @@ class MaintenanceMiddleware:
             # Call the original handler with ALL arguments
             return await handler_func(
                 update, context, *args, **kwargs
-            )  # ← Added await!
+            )  
 
         return wrapper
 

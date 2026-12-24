@@ -1,4 +1,4 @@
-# fx/bot/registration.py
+# tnp/bot/registration.py
 import logging
 from telegram import Update
 from telegram.constants import ParseMode
@@ -14,11 +14,8 @@ from sqlalchemy.orm import Session
 from database.repositories import UserRepository
 from services.auth import AuthService, EncryptionService
 
-# from services.mt5_manager import MT5ConnectionManager
-# MT5ConnectionManager removed — gateway handles MT5 connections now
 from core.validators import CredentialsValidator
 
-# from gateway_client import ExecutionProvider, GatewayConfig
 from config.settings import settings
 
 logger = logging.getLogger(__name__)

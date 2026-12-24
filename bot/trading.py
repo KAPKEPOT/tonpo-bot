@@ -1,4 +1,4 @@
-# fx/bot/trading.py
+# tnp/bot/trading.py
 import asyncio
 import logging
 from telegram import Update
@@ -170,12 +170,20 @@ class TradingHandler:
             # Calculate trade first
             result = await self.trade_executor.calculate_only(user_id, signal_text)
 
-            if not result["success"]:
+            if not result['success']:
+                if result.get('status') == 'rejected':
+                    text = (
+                        "⛔ *Trade not allowed by your risk settings*\n\n"
+                        f"{result['error']}\n\n"
+                        "Change your limits in Settings, or send a different signal. /cancel to stop."
+                    )
+                else:
+                    text = (
+                        f"❌ *Invalid signal*\n\nError: {result['error']}\n\n"
+                        "Please try again or /cancel"
+                    )
                 await self._edit_message(
-                    update,
-                    context,
-                    f"❌ *Invalid signal*\n\nError: {result['error']}\n\nPlease try again or /cancel",
-                    parse_mode=ParseMode.MARKDOWN,
+                    update, context, text, parse_mode=ParseMode.MARKDOWN
                 )
                 return ENTER_TRADE
 
@@ -259,11 +267,19 @@ class TradingHandler:
             result = await self.trade_executor.calculate_only(user_id, signal_text)
 
             if not result["success"]:
+                if result.get("status") == "rejected":
+                    text = (
+                        "⛔ *Trade not allowed by your risk settings*\n\n"
+                        f"{result['error']}\n\n"
+                        "Change your limits in Settings, or send a different signal. /cancel to stop."
+                    )
+                else:
+                    text = f"❌ *Invalid signal*\n\nError: {result['error']}"
                 await self._edit_message(
                     update,
                     context,
-                    f"❌ *Invalid signal*\n\nError: {result['error']}",
-                    parse_mode=ParseMode.MARKDOWN,
+                    text,
+                    parse_mode=ParseMode.MARKDOWN
                 )
                 return ConversationHandler.END
 
@@ -357,6 +373,12 @@ class TradingHandler:
 
                 await self._edit_message(
                     update, context, success_text, parse_mode=ParseMode.MARKDOWN
+                )
+            elif result.get('status') == 'rejected':
+                await self._edit_message(
+                    update, context,
+                    f"⛔ *Trade not placed*\n\n{result['error']}",
+                    parse_mode=ParseMode.MARKDOWN,
                 )
             else:
                 # Failure message

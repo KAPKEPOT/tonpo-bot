@@ -1,4 +1,4 @@
-# fx/bot/main.py
+# tnp/bot/main.py
 import logging
 import asyncio
 import warnings
