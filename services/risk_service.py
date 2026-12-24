@@ -1,4 +1,4 @@
-from core.exceptions import RiskError
+from core.exceptions import RiskError, PositionSizeError
 from core.risk_engine import RiskEngine
 
 
@@ -15,7 +15,11 @@ class RiskService:
         reference_price=None,
     ):
         return self._engine.calculate_trade(
-            signal, balance, risk_factor, user_settings, reference_price
+            signal,
+            balance,
+            risk_factor=risk_factor,
+            user_settings=user_settings,
+            reference_price=reference_price,
         )
 
     def validate_trade_parameters(self, signal, balance, user_settings):
@@ -25,6 +29,9 @@ class RiskService:
             calculated = self._engine.calculate_trade(
                 signal, balance, user_settings=user_settings
             )
-        except RiskError as e:
+        except (RiskError, PositionSizeError) as e:
             return False, [str(e)]
+        return self._engine.validate_trade(calculated, user_settings)
+    
+    def validate_calculated(self, calculated, user_settings):
         return self._engine.validate_trade(calculated, user_settings)

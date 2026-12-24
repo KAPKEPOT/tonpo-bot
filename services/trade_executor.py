@@ -1,10 +1,6 @@
-# fx/services/trade_executor.py
-"""
-Trade executor service.
-"""
-
+# tnp/services/trade_executor.py
 from typing import Dict, Any, Optional, List
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 from sqlalchemy.orm import Session
 
@@ -17,6 +13,7 @@ from services.subscription import SubscriptionService
 from services.notification import NotificationService
 from database.repositories import TradeRepository, UserRepository
 from database.models import Trade
+from core.exceptions import RiskError, PositionSizeError
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +74,7 @@ class TradeExecutor:
 
         # Mark as pending
         self.pending_trades[user_id] = {
-            "started_at": datetime.utcnow(),
+            "started_at": datetime.now(timezone.utc),
             "signal": signal_text,
         }
 
@@ -151,6 +148,17 @@ class TradeExecutor:
                         risk_factor=user.default_risk_factor,
                         user_settings=user_settings,
                     )
+            
+            # Enforce the user's stop-loss, take-profit and risk-reward limits
+            is_valid, validation_errors = self.risk_service.validate_calculated(
+                calculated, user_settings
+            )
+            if not is_valid:
+                return {
+                    "success": False,
+                    "error": "; ".join(validation_errors),
+                    "status": "rejected",
+                }
 
             # Step 9: Check for duplicates
             is_duplicate = self.signal_processor.is_duplicate(
@@ -265,6 +273,11 @@ class TradeExecutor:
                 "orders": results,
                 "status": "executed",
             }
+        
+        except (RiskError, PositionSizeError) as e:
+            # A rule violation is not a system failure: no traceback, no failed-trade row
+            logger.info(f"Trade rejected for user {user_id}: {e}")
+            return {"success": False, "error": str(e), "status": "rejected"}
 
         except Exception as e:
             logger.error(
@@ -407,6 +420,15 @@ class TradeExecutor:
                 risk_factor=user.default_risk_factor,
                 user_settings=user_settings,
             )
+            is_valid, validation_errors = self.risk_service.validate_calculated(
+                calculated, user_settings
+            )
+            if not is_valid:
+                return {
+                    "success": False,
+                    "error": "; ".join(validation_errors),
+                    "status": "rejected",
+                }
 
             return {
                 "success": True,
@@ -433,9 +455,9 @@ class TradeExecutor:
                 },
             }
 
-        except Exception as e:
-            logger.error(f"Calculation failed for user {user_id}: {e}")
-            return {"success": False, "error": str(e)}
+        except (RiskError, PositionSizeError) as e:
+            logger.info(f"Calculation rejected for user {user_id}: {e}")
+            return {"success": False, "error": str(e), "status": "rejected"}
 
     async def close_trade(self, user_id: int, position_id: str) -> Dict[str, Any]:
         """Close an open position"""

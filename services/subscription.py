@@ -1,4 +1,4 @@
-# fx/services/subscription.py
+# tnp/services/subscription.py
 from datetime import datetime, timedelta
 from typing import Dict, Any, Optional, List, Tuple
 import logging

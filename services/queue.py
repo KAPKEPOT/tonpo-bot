@@ -1,4 +1,4 @@
-# fx/services/queue.py
+# tnp/services/queue.py
 import asyncio
 from typing import Any, Dict, Optional
 from datetime import timedelta
@@ -18,7 +18,7 @@ class QueueService:
 
     def __init__(self):
         self.celery_app = Celery(
-            "fx_signal_copier", broker=settings.REDIS_URL, backend=settings.REDIS_URL
+            "tonpo_bot", broker=settings.REDIS_URL, backend=settings.REDIS_URL
         )
 
         # Configure Celery
