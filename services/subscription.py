@@ -180,7 +180,44 @@ class SubscriptionService:
             user.total_trades += 1
             user.last_trade_date = datetime.utcnow()
             self.db.commit()
-
+            
+    def reserve_trade(self, user_id: int) -> bool:
+        """Atomically reserve one trade. Returns False if the daily limit is reached."""
+        user = self.user_repo.get_by_telegram_id(user_id)
+        if not user:
+            return False
+        plan = self.get_user_plan(user_id)
+        updated = (
+            self.db.query(User)
+            .filter(User.id == user.id, User.daily_trades < plan.max_trades_per_day)
+            .update(
+                {
+                    User.daily_trades: User.daily_trades + 1,
+                    User.total_trades: User.total_trades + 1,
+                    User.last_trade_date: datetime.utcnow(),
+                },
+                synchronize_session=False,
+            )
+        )
+        self.db.commit()
+        return updated == 1
+        
+    def release_trade(self, user_id: int) -> None:
+        """Return a reserved trade slot when the trade does not execute."""
+        user = self.user_repo.get_by_telegram_id(user_id)
+        if not user:
+            return
+        self.db.query(User).filter(
+            User.id == user.id, User.daily_trades > 0
+        ).update(
+            {
+                User.daily_trades: User.daily_trades - 1,
+                User.total_trades: User.total_trades - 1,
+            },
+            synchronize_session=False,
+        )
+        self.db.commit()
+                
     def upgrade_user(
         self,
         user_id: int,

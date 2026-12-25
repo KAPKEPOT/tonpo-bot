@@ -9,6 +9,8 @@ import logging
 from sqlalchemy.orm import Session
 from core.models import TradeSignal
 from services.signal_processor import SignalProcessor
+from core.parser import SignalParser
+from core.exceptions import SignalParseError, InvalidSymbolError
 
 # from core.parser import SignalParser
 from services.risk_service import RiskService
@@ -36,7 +38,7 @@ class TradeExecutor:
 
         # Initialize services
         self.signal_processor = SignalProcessor()
-        # self.signal_processor = SignalParser()
+        self.signal_parser = SignalParser()
 
         self.risk_service = RiskService()
         self.sub_service = SubscriptionService(db_session)
@@ -49,6 +51,19 @@ class TradeExecutor:
         
         # Track in-progress trades
         self.pending_trades = {}
+    
+    def _parse(self, user_id: int, signal_text: str):
+        signal = self.signal_parser.parse(signal_text)  # format, structure and symbol checks
+
+        # Per-user blocked symbols
+        user = self.user_repo.get_by_telegram_id(user_id)
+        blocked = getattr(user, "blocked_symbols", None) or []
+        if signal.symbol in blocked:
+            raise SignalParseError(f"{signal.symbol} is blocked for your account")
+        allowed = getattr(user, "allowed_symbols", None) or []
+        if allowed and signal.symbol not in allowed:
+            raise SignalParseError(f"{signal.symbol} is not in your allowed symbols")
+        return signal
         
     async def _get_connection(self, user_id: int):
         started = time.perf_counter()
@@ -102,15 +117,16 @@ class TradeExecutor:
             "started_at": utc_now(),
             "signal": signal_text,
         }
-
+        
+        reserved = False        
         try:
             # Step 1: Parse signal
             logger.info(f"Parsing signal for user {user_id}")
-            signal = self.signal_processor.process(signal_text)
+            signal = self._parse(user_id, signal_text)
 
-            # Step 2: Check subscription limits
-            can_trade, limit_info = self.sub_service.check_trade_limit(user_id)
-            if not can_trade:
+            # Step 2: Reserve one trade slot atomically (prevents concurrent over-limit trades)
+            if not self.sub_service.reserve_trade(user_id):
+                _, limit_info = self.sub_service.check_trade_limit(user_id)
                 await self.notification.notify_daily_limit(user_id, limit_info["limit"])
                 return {
                     "success": False,
@@ -118,6 +134,7 @@ class TradeExecutor:
                     "limit_info": limit_info,
                     "status": "limit_reached",
                 }
+            reserved = True
 
             # Step 3: Get user and account info
             user = self.user_repo.get_by_telegram_id(user_id)
@@ -238,6 +255,8 @@ class TradeExecutor:
                 results = [result]
 
             # Step 11: Save trade to database
+            reserved = False
+            
             trade_record = Trade(
                 user_id=user.id,
                 order_type=signal.order_type.value,
@@ -258,7 +277,7 @@ class TradeExecutor:
             self.db.add(trade_record)
 
             # Step 12: Update user stats
-            self.sub_service.increment_trade_count(user_id)
+            #self.sub_service.increment_trade_count(user_id)
             user.total_volume += calculated.position_size
 
             self.db.commit()
@@ -298,13 +317,17 @@ class TradeExecutor:
                 "orders": results,
                 "status": "executed",
             }
-        
-        except (RiskError, PositionSizeError) as e:
+        except (RiskError, PositionSizeError, SignalParseError, InvalidSymbolError) as e:     
             # A rule violation is not a system failure: no traceback, no failed-trade row
+            if reserved:
+                self.sub_service.release_trade(user_id)
+                            
             logger.info(f"Trade rejected for user {user_id}: {e}")
             return {"success": False, "error": str(e), "status": "rejected"}
 
         except Exception as e:
+            if reserved:
+                self.sub_service.release_trade(user_id)
             logger.error(
                 f"Trade execution failed for user {user_id}: {e}", exc_info=True
             )
@@ -411,7 +434,7 @@ class TradeExecutor:
         """Calculate trade metrics without executing"""
         try:
             # Parse signal
-            signal = self.signal_processor.process(signal_text)
+            signal = self._parse(user_id, signal_text)
 
             # Get user and account info
             user = self.user_repo.get_by_telegram_id(user_id)
@@ -480,9 +503,17 @@ class TradeExecutor:
                 },
             }
 
-        except (RiskError, PositionSizeError) as e:
+        except (RiskError, PositionSizeError, SignalParseError, InvalidSymbolError) as e:
             logger.info(f"Calculation rejected for user {user_id}: {e}")
             return {"success": False, "error": str(e), "status": "rejected"}
+            
+        except Exception as e:
+            logger.error(f"Calculation failed for user {user_id}: {e}", exc_info=True)
+            return {
+                "success": False,
+                "error": "Could not calculate this trade. Please try again.",
+                "status": "error",
+            }
 
     async def close_trade(self, user_id: int, position_id: str) -> Dict[str, Any]:
         """Close an open position"""
