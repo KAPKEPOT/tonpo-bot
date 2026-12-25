@@ -1,4 +1,4 @@
-# fx/database/migrations/versions/004_add_gateway_credentials.py
+# tnp/database/migrations/versions/004_add_gateway_credentials.py
 """add gateway credentials to users
 
 Revision ID: 004

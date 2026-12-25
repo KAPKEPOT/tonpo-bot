@@ -1,4 +1,4 @@
-# fx/database/migrations/versions/005_add_trial_and_payment_fields.py
+# tnp/database/migrations/versions/005_add_trial_and_payment_fields.py
 """add trial and payment history fields to users
 
 Revision ID: 005

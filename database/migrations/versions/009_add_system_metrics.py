@@ -1,4 +1,4 @@
-# database/migrations/versions/009_add_system_metrics.py
+# tnp/database/migrations/versions/009_add_system_metrics.py
 """add system_metrics
 
 Revision ID: 009

@@ -1,4 +1,4 @@
-# fx/database/migrations/versions/006_fix_free_plan_multiple_tps.py
+# tnp/database/migrations/versions/006_fix_free_plan_multiple_tps.py
 """fix free plan supports_multiple_tps
 
 Revision ID: 006

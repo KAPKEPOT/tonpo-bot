@@ -1,4 +1,4 @@
-# fx/database/migrations/versions/002_add_bot_persistence.py
+# tnp/database/migrations/versions/002_add_bot_persistence.py
 """add bot_persistence_store table
 
 Revision ID: 002
