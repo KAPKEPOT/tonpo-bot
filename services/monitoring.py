@@ -1,7 +1,8 @@
 # tnp/services/monitoring.py
 import psutil
 import platform
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from utils.clock import utc_now
 from typing import Dict, Any, List, Optional
 import logging
 from sqlalchemy.orm import Session
@@ -20,15 +21,15 @@ class MonitoringService:
     def __init__(self, db_session: Session):
         self.db = db_session
         self.cache = CacheService()
-        self.start_time = datetime.now(timezone.utc)
+        self.start_time = utc_now()
         self.performance_tracker = PerformanceTracker()
 
     def get_system_health(self) -> Dict[str, Any]:
         """Get overall system health status"""
         return {
             "status": "healthy",
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "uptime": (datetime.now(timezone.utc) - self.start_time).total_seconds(),
+            "timestamp": utc_now().isoformat(),
+            "uptime": (utc_now() - self.start_time).total_seconds(),
             "system": self._get_system_info(),
             "database": self._get_db_health(),
             "cache": self.cache.get_stats(),
@@ -69,9 +70,9 @@ class MonitoringService:
         """Check database health"""
         try:
             # Test query
-            start = datetime.now(timezone.utc)
+            start = utc_now()
             result = self.db.execute("SELECT 1").scalar()
-            query_time = (datetime.now(timezone.utc) - start).total_seconds() * 1000
+            query_time = (utc_now() - start).total_seconds() * 1000
 
             # Get connection count
             connection_count = (
@@ -144,12 +145,12 @@ class MonitoringService:
 
     def _count_trades_last_24h(self) -> int:
         """Count trades in last 24 hours"""
-        cutoff = datetime.now(timezone.utc) - timedelta(days=1)
+        cutoff = utc_now() - timedelta(days=1)
         return self.db.query(Trade).filter(Trade.created_at >= cutoff).count()
 
     def _count_failed_connections(self) -> int:
         """Count failed connections in last 24 hours"""
-        cutoff = datetime.now(timezone.utc) - timedelta(days=1)
+        cutoff = utc_now() - timedelta(days=1)
         return (
             self.db.query(ConnectionLog)
             .filter(
@@ -162,7 +163,7 @@ class MonitoringService:
         self, metric_name: Optional[str] = None, hours: int = 24
     ) -> Dict[str, List]:
         """Get historical metrics"""
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+        cutoff = utc_now() - timedelta(hours=hours)
 
         query = self.db.query(SystemMetric).filter(SystemMetric.created_at >= cutoff)
 
@@ -266,8 +267,8 @@ class MonitoringService:
     def get_performance_report(self) -> Dict[str, Any]:
         """Generate performance report"""
         return {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "uptime_seconds": (datetime.now(timezone.utc) - self.start_time).total_seconds(),
+            "timestamp": utc_now().isoformat(),
+            "uptime_seconds": (utc_now() - self.start_time).total_seconds(),
             "system": self._get_system_info(),
             "database": self._get_db_health(),
             "cache": self.cache.get_stats(),
@@ -295,7 +296,7 @@ class PerformanceTracker:
     def start_operation(self, operation_id: str, metadata: Dict[str, Any] = None):
         """Start tracking an operation"""
         self.operations[operation_id] = {
-            "start": datetime.now(timezone.utc),
+            "start": utc_now(),
             "metadata": metadata or {},
         }
 
@@ -307,7 +308,7 @@ class PerformanceTracker:
             return {}
 
         op = self.operations[operation_id]
-        duration = (datetime.now(timezone.utc) - op["start"]).total_seconds()
+        duration = (utc_now() - op["start"]).total_seconds()
 
         result = {
             "operation_id": operation_id,
@@ -324,7 +325,7 @@ class PerformanceTracker:
 
     def get_stats(self) -> Dict[str, Any]:
         """Get current operation stats"""
-        now = datetime.now(timezone.utc)
+        now = utc_now()
 
         active = len(self.operations)
         if active == 0:

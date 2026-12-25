@@ -17,6 +17,8 @@ class QueueService:
     """
 
     def __init__(self):
+        if not settings.REDIS_URL:
+            raise RuntimeError("REDIS_URL must be set to use the task queue")
         self.celery_app = Celery(
             "tonpo_bot", broker=settings.REDIS_URL, backend=settings.REDIS_URL
         )

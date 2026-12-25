@@ -9,6 +9,7 @@ from database.models import User, Trade, ConnectionLog
 from database.repositories import UserRepository, TradeRepository
 
 logger = logging.getLogger(__name__)
+TRADED_STATUSES = ("executed", "closed")
 
 
 class AnalyticsService:
@@ -35,7 +36,7 @@ class AnalyticsService:
             .filter(
                 Trade.user_id == user.id,
                 Trade.created_at >= cutoff,
-                Trade.status == "executed",
+                Trade.status.in_(TRADED_STATUSES),
             )
             .all()
         )
@@ -126,7 +127,7 @@ class AnalyticsService:
                 ),
             },
             "symbols": {
-                "most_traded": best_symbol[0] if best_symbol else None,
+                "most_traded": max(symbol_stats, key=lambda s: symbol_stats[s]["count"]) if symbol_stats else None,
                 "best_symbol": best_symbol[0] if best_symbol else None,
                 "worst_symbol": worst_symbol[0] if worst_symbol else None,
                 "breakdown": symbol_stats,
@@ -178,7 +179,7 @@ class AnalyticsService:
                 User.telegram_username, func.count(Trade.id).label("trade_count")
             )
             .join(Trade)
-            .group_by(User.id)
+            .group_by(User.id, User.telegram_username)
             .order_by(func.count(Trade.id).desc())
             .limit(10)
             .all()
@@ -234,7 +235,7 @@ class AnalyticsService:
                 Trade.user_id == user.id,
                 Trade.created_at >= today_start,
                 Trade.created_at < today_end,
-                Trade.status == "executed",
+                Trade.status.in_(TRADED_STATUSES),
             )
             .all()
         )
@@ -283,12 +284,13 @@ class AnalyticsService:
         return result
 
     def get_performance_chart_data(
-        self, user_id: int, days: int = 30
+        self, user_id: int, days: int = 30,
+        starting_equity: float = 10000.0
     ) -> Dict[str, List]:
         """Get data for performance charts"""
         user = self.user_repo.get_by_telegram_id(user_id)
         if not user:
-            return {"dates": [], "equity": [], "trades": []}
+            return {"dates": [], "equity": [], "trades_per_day": []}
 
         cutoff = datetime.utcnow() - timedelta(days=days)
 
@@ -298,21 +300,20 @@ class AnalyticsService:
             .filter(
                 Trade.user_id == user.id,
                 Trade.created_at >= cutoff,
-                Trade.status == "executed",
+                Trade.status.in_(TRADED_STATUSES),
             )
             .order_by(Trade.created_at)
             .all()
         )
 
         if not trades:
-            return {"dates": [], "equity": [], "trades": []}
+            return {"dates": [], "equity": [], "trades_per_day": []}
 
         # Build equity curve
         dates = []
         equity = []
         trade_counts = []
-
-        current_equity = 10000  # Starting equity (could be actual balance)
+        current_equity = starting_equity
         daily_trades = 0
         current_date = None
 

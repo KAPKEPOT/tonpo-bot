@@ -1,9 +1,12 @@
 # tnp/services/trade_executor.py
+import time
+from decimal import Decimal
+from database.models import ConnectionLog
+from utils.clock import utc_now
 from typing import Dict, Any, Optional, List
 from datetime import datetime, timezone
 import logging
 from sqlalchemy.orm import Session
-
 from core.models import TradeSignal
 from services.signal_processor import SignalProcessor
 
@@ -41,14 +44,36 @@ class TradeExecutor:
         self.trade_repo = TradeRepository(db_session)
         self.user_repo = UserRepository(db_session)
 
-        # Execution provider (preferred) or direct mt5_manager (legacy fallback)
+        # Execution provider
         self.execution_provider = execution_provider
-        self.mt5_manager = mt5_manager
-
+        
         # Track in-progress trades
         self.pending_trades = {}
-
+        
     async def _get_connection(self, user_id: int):
+        started = time.perf_counter()
+        try:
+            connection = await self._get_connection_inner(user_id)
+        except Exception:
+            self._log_connection(user_id, "failed", None)
+            raise
+        self._log_connection(user_id, "success", (time.perf_counter() - started) * 1000)
+        return connection
+
+    def _log_connection(self, user_id: int, status: str, latency_ms):
+        try:
+            self.db.add(ConnectionLog(
+                user_id=user_id,
+                status=status,
+                latency_ms=int(latency_ms) if latency_ms is not None else None,
+                created_at=utc_now(),
+            ))
+            self.db.commit()
+        except Exception as e:
+            self.db.rollback()
+            logger.error(f"Failed to write connection log: {e}")
+            
+    async def _get_connection_inner(self, user_id: int):
         if self.execution_provider:
             gm = self.execution_provider.gateway_manager
             if gm is None or not gm.is_ready:
@@ -74,7 +99,7 @@ class TradeExecutor:
 
         # Mark as pending
         self.pending_trades[user_id] = {
-            "started_at": datetime.now(timezone.utc),
+            "started_at": utc_now(),
             "signal": signal_text,
         }
 
@@ -228,7 +253,7 @@ class TradeExecutor:
                 status="executed",
                 signal_text=signal_text,
                 signal_hash=self.signal_processor._calculate_hash(signal_text),
-                executed_at=datetime.utcnow(),
+                executed_at=utc_now(),
             )
             self.db.add(trade_record)
 
@@ -381,7 +406,7 @@ class TradeExecutor:
             trade_data["stop_loss"],
             trade_data["take_profit"],
         )
-
+        
     async def calculate_only(self, user_id: int, signal_text: str) -> Dict[str, Any]:
         """Calculate trade metrics without executing"""
         try:
@@ -464,19 +489,22 @@ class TradeExecutor:
         try:
             # Get connection via ExecutionProvider — uses the adapter's close_position
             connection = await self._get_connection(user_id)
-            success = await connection.close_position(position_id)
+            profit = await connection.get_position_profit(position_id)
+            close_result = await connection.close_position(position_id)
+            success = bool(close_result)
 
             if success:
-                # Update trade record
                 trade = (
                     self.db.query(Trade)
-                    .filter(Trade.mt_order_ids.contains([position_id]))
-                    .first()
+                     .filter(Trade.mt_order_ids.contains([position_id]))
+                     .first()
                 )
 
                 if trade:
+                    #profit = close_result.get("profit") if isinstance(close_result, dict) else None
                     trade.status = "closed"
-                    trade.closed_at = datetime.utcnow()
+                    trade.profit_loss = Decimal(str(profit)) if profit is not None else None
+                    trade.closed_at = utc_now()
                     self.db.commit()
 
                 return {
@@ -537,7 +565,7 @@ class TradeExecutor:
         """Get recent signals for duplicate detection"""
         from datetime import timedelta
 
-        cutoff = datetime.utcnow() - timedelta(minutes=minutes)
+        cutoff = utc_now() - timedelta(minutes=minutes)
         recent_trades = (
             self.db.query(Trade)
             .filter(
