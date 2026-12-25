@@ -242,7 +242,7 @@ class MonitoringService:
 
     def log_error(self, error: Exception, context: Dict[str, Any] = None):
         """Log an error for monitoring"""
-        logger.error(f"Error logged: {error}", exc_info=True)
+        #logger.error(f"Error logged: {error}", exc_info=True)
 
         try:
             # If the session is in a failed state from a previous exception,
