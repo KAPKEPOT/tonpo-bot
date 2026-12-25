@@ -1,7 +1,7 @@
 # tnp/services/monitoring.py
 import psutil
 import platform
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List, Optional
 import logging
 from sqlalchemy.orm import Session
@@ -20,7 +20,8 @@ class MonitoringService:
     def __init__(self, db_session: Session):
         self.db = db_session
         self.cache = CacheService()
-        self.start_time = datetime.utcnow()
+        self.start_time = datetime.now(timezone.utc)
+        self.performance_tracker = PerformanceTracker()
 
     def get_system_health(self) -> Dict[str, Any]:
         """Get overall system health status"""
@@ -37,7 +38,7 @@ class MonitoringService:
     def _get_system_info(self) -> Dict[str, Any]:
         """Get system resource usage"""
         try:
-            cpu_percent = psutil.cpu_percent(interval=1)
+            cpu_percent = psutil.cpu_percent(interval=None)
             memory = psutil.virtual_memory()
             disk = psutil.disk_usage("/")
 
@@ -189,7 +190,7 @@ class MonitoringService:
         alerts = []
 
         # Check CPU
-        cpu = psutil.cpu_percent(interval=1)
+        cpu = psutil.cpu_percent(interval=None)
         if cpu > 80:
             alerts.append(
                 {

@@ -339,49 +339,22 @@ class SubscriptionService:
             .all()
         )
 
-    def process_expired(self, notification_service=None) -> int:
-        """Process all expired subscriptions, downgrade to free, and notify users"""
-        expired = self.get_expired()
-        count = 0
+    def process_expired(self) -> List[Tuple[User, str]]:
+        """Downgrade expired subscriptions to free.
 
+        Returns (user, old_plan) pairs so the caller can send notifications with await.
+        """
+        expired = self.get_expired()
+        downgraded: List[Tuple[User, str]] = []
+        
         for user in expired:
             try:
                 old_plan = user.subscription_tier
                 self.downgrade_user(user.telegram_id, "expired")
-                count += 1
-
-                # Send notification if service is available
-                if notification_service:
-                    import asyncio
-
-                    try:
-                        loop = asyncio.get_event_loop()
-                        if loop.is_running():
-                            asyncio.ensure_future(
-                                notification_service.send_telegram(
-                                    user.telegram_id,
-                                    notification_service.templates[
-                                        "subscription_expired"
-                                    ].format(plan=old_plan),
-                                )
-                            )
-                        else:
-                            loop.run_until_complete(
-                                notification_service.send_telegram(
-                                    user.telegram_id,
-                                    notification_service.templates[
-                                        "subscription_expired"
-                                    ].format(plan=old_plan),
-                                )
-                            )
-                    except Exception as notify_err:
-                        logger.error(
-                            f"Failed to notify user {user.telegram_id} of expiry: {notify_err}"
-                        )
+                downgraded.append((user, old_plan))
             except Exception as e:
                 logger.error(f"Failed to downgrade user {user.telegram_id}: {e}")
-
-        return count
+        return downgraded
 
     def get_usage_stats(self, user_id: int) -> Dict[str, Any]:
         """Get usage statistics for user"""
