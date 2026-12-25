@@ -183,6 +183,15 @@ class TonpoConnectionAdapter:
     async def close_position(self, position_id: str) -> bool:
         result = await self.client.close_position(ticket=int(position_id))
         return result.success
+    
+    async def get_position_profit(self, position_id: str) -> Optional[float]:
+        """Profit of an open position, read just before it is closed."""
+        try:
+            position = await self.client.get_position(int(position_id))
+            return float(position.profit)
+        except Exception as e:
+            logger.warning(f"Could not read profit for position {position_id}: {e}")
+            return None
 
     async def modify_position(
         self, position_id: str, sl: Optional[float] = None, tp: Optional[float] = None
