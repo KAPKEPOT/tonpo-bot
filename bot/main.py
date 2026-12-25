@@ -635,29 +635,43 @@ class Bot:
                 raise
 
         async def process_expired():
+            db = db_manager.get_session()
             try:
-                from services.subscription import SubscriptionService
-
-                sub_service = SubscriptionService(self.db)
-                count = sub_service.process_expired(
-                    notification_service=self.notification
-                )
+                sub_service = SubscriptionService(db)
+                notifier = NotificationService(db, self.bot)
+                downgraded = sub_service.process_expired()
+                for user, old_plan in downgraded:
+                    try:
+                        await notifier.send_telegram(
+                            user.telegram_id,
+                            notifier.templates["subscription_expired"].format(plan=old_plan),
+                        )
+                    except Exception as e:
+                        logger.error(f"Expiry notice failed for {user.telegram_id}: {e}")
+                count = len(downgraded)
                 if count > 0:
                     logger.info(f"Processed {count} expired subscriptions")
-            except Exception as e:
-                logger.error(f"Error processing expired subscriptions: {e}")
+            finally:
+                db.close()
 
         async def collect_metrics():
+            db = db_manager.get_session()
             try:
-                self.monitoring.collect_metrics()
+                monitoring = MonitoringService(db)
+                await asyncio.to_thread(monitoring.collect_metrics)
             except Exception as e:
                 logger.error(f"Error collecting metrics: {e}")
+            finally:
+                db.close()
 
         async def check_expiry_warnings():
+            db = db_manager.get_session()
             try:
-                await self.notification.check_subscription_expiry()
+                await NotificationService(db, self.bot).check_subscription_expiry()
             except Exception as e:
-                logger.error(f"Error checking subscription expiry: {e}")
+                logger.error(f"Error checking expiring subscriptions: {e}")
+            finally:
+                db.close()
 
         # Create tasks with names for better tracking
         tasks = [
