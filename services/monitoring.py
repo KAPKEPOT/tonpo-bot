@@ -27,8 +27,8 @@ class MonitoringService:
         """Get overall system health status"""
         return {
             "status": "healthy",
-            "timestamp": datetime.utcnow().isoformat(),
-            "uptime": (datetime.utcnow() - self.start_time).total_seconds(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "uptime": (datetime.now(timezone.utc) - self.start_time).total_seconds(),
             "system": self._get_system_info(),
             "database": self._get_db_health(),
             "cache": self.cache.get_stats(),
@@ -69,9 +69,9 @@ class MonitoringService:
         """Check database health"""
         try:
             # Test query
-            start = datetime.utcnow()
+            start = datetime.now(timezone.utc)
             result = self.db.execute("SELECT 1").scalar()
-            query_time = (datetime.utcnow() - start).total_seconds() * 1000
+            query_time = (datetime.now(timezone.utc) - start).total_seconds() * 1000
 
             # Get connection count
             connection_count = (
@@ -144,12 +144,12 @@ class MonitoringService:
 
     def _count_trades_last_24h(self) -> int:
         """Count trades in last 24 hours"""
-        cutoff = datetime.utcnow() - timedelta(days=1)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=1)
         return self.db.query(Trade).filter(Trade.created_at >= cutoff).count()
 
     def _count_failed_connections(self) -> int:
         """Count failed connections in last 24 hours"""
-        cutoff = datetime.utcnow() - timedelta(days=1)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=1)
         return (
             self.db.query(ConnectionLog)
             .filter(
@@ -162,7 +162,7 @@ class MonitoringService:
         self, metric_name: Optional[str] = None, hours: int = 24
     ) -> Dict[str, List]:
         """Get historical metrics"""
-        cutoff = datetime.utcnow() - timedelta(hours=hours)
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
 
         query = self.db.query(SystemMetric).filter(SystemMetric.created_at >= cutoff)
 
@@ -266,8 +266,8 @@ class MonitoringService:
     def get_performance_report(self) -> Dict[str, Any]:
         """Generate performance report"""
         return {
-            "timestamp": datetime.utcnow().isoformat(),
-            "uptime_seconds": (datetime.utcnow() - self.start_time).total_seconds(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "uptime_seconds": (datetime.now(timezone.utc) - self.start_time).total_seconds(),
             "system": self._get_system_info(),
             "database": self._get_db_health(),
             "cache": self.cache.get_stats(),
@@ -295,7 +295,7 @@ class PerformanceTracker:
     def start_operation(self, operation_id: str, metadata: Dict[str, Any] = None):
         """Start tracking an operation"""
         self.operations[operation_id] = {
-            "start": datetime.utcnow(),
+            "start": datetime.now(timezone.utc),
             "metadata": metadata or {},
         }
 
@@ -307,7 +307,7 @@ class PerformanceTracker:
             return {}
 
         op = self.operations[operation_id]
-        duration = (datetime.utcnow() - op["start"]).total_seconds()
+        duration = (datetime.now(timezone.utc) - op["start"]).total_seconds()
 
         result = {
             "operation_id": operation_id,
@@ -324,7 +324,7 @@ class PerformanceTracker:
 
     def get_stats(self) -> Dict[str, Any]:
         """Get current operation stats"""
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         active = len(self.operations)
         if active == 0:
