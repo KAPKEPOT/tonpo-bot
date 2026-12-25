@@ -2,6 +2,8 @@
 """
 Database models for Tonpo Bot
 """
+from sqlalchemy.dialects.postgresql import JSONB
+from utils.clock import utc_now
 
 from sqlalchemy import (
     Column,
@@ -153,7 +155,7 @@ class User(Base):
         if not self.subscription_expiry:
             return False
         return (
-            self.subscription_expiry > datetime.utcnow()
+            self.subscription_expiry > utc_now()
             and self.subscription_tier != "free"
         )
 
@@ -256,7 +258,7 @@ class Trade(Base):
     potential_reward = Column(Numeric(20, 2), nullable=False)
 
     # Execution details
-    mt_order_ids = Column(JSON, default=list)  # Array of MetaTrader order IDs
+    mt_order_ids = Column(JSONB, default=list)  # Array of MetaTrader order IDs
     STATUSES = ["pending", "executed", "partial", "failed", "cancelled"]
     status = Column(String(20), default="pending", nullable=False, index=True)
     error_message = Column(Text, nullable=True)
@@ -456,11 +458,11 @@ class PaymentRequest(Base):
 
     @property
     def is_expired(self) -> bool:
-        return self.status == "pending" and datetime.utcnow() > self.expires_at
+        return self.status == "pending" and utc_now() > self.expires_at
 
     @property
     def is_pending(self) -> bool:
-        return self.status == "pending" and datetime.utcnow() <= self.expires_at
+        return self.status == "pending" and utc_now() <= self.expires_at
 
 
 class ApiUsage(Base):

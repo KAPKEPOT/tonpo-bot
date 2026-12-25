@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc
 from datetime import datetime, timedelta
 import logging
+from utils.clock import utc_now
 
 from .models import (
     User,
@@ -147,7 +148,7 @@ class UserRepository(BaseRepository):
 
     def get_users_needing_connection_check(self, minutes: int = 5) -> List[User]:
         """Get users whose connection hasn't been checked recently"""
-        cutoff = datetime.utcnow() - timedelta(minutes=minutes)
+        cutoff = utc_now() - timedelta(minutes=minutes)
         return (
             self.session.query(User)
             .filter(
@@ -164,7 +165,7 @@ class UserRepository(BaseRepository):
         if user:
             user.total_trades += 1
             user.daily_trades += 1
-            user.last_trade_date = datetime.utcnow()
+            user.last_trade_date = utc_now()
             self.session.commit()
 
     def reset_daily_trades(self) -> int:
@@ -213,7 +214,7 @@ class TradeRepository(BaseRepository):
         self, hours: int = 24, status: Optional[str] = None
     ) -> List[Trade]:
         """Get recent trades across all users"""
-        cutoff = datetime.utcnow() - timedelta(hours=hours)
+        cutoff = utc_now() - timedelta(hours=hours)
         query = self.session.query(Trade).filter(Trade.created_at >= cutoff)
 
         if status:
@@ -223,7 +224,7 @@ class TradeRepository(BaseRepository):
 
     def check_duplicate(self, signal_hash: str, user_id: int, minutes: int = 5) -> bool:
         """Check if similar trade was executed recently"""
-        cutoff = datetime.utcnow() - timedelta(minutes=minutes)
+        cutoff = utc_now() - timedelta(minutes=minutes)
         existing = (
             self.session.query(Trade)
             .filter(
@@ -254,7 +255,7 @@ class TradeRepository(BaseRepository):
 
     def get_user_stats(self, user_id: int, days: int = 30) -> Dict[str, Any]:
         """Get trading statistics for user"""
-        cutoff = datetime.utcnow() - timedelta(days=days)
+        cutoff = utc_now() - timedelta(days=days)
 
         trades = (
             self.session.query(Trade)
@@ -448,7 +449,7 @@ class NotificationRepository(BaseRepository):
 
     def delete_old(self, days: int = 30) -> int:
         """Delete notifications older than specified days"""
-        cutoff = datetime.utcnow() - timedelta(days=days)
+        cutoff = utc_now() - timedelta(days=days)
         result = (
             self.session.query(Notification)
             .filter(Notification.created_at < cutoff)
@@ -483,7 +484,7 @@ class ConnectionLogRepository(BaseRepository):
 
     def get_failed_connections(self, hours: int = 24) -> List[ConnectionLog]:
         """Get failed connections in last X hours"""
-        cutoff = datetime.utcnow() - timedelta(hours=hours)
+        cutoff = utc_now() - timedelta(hours=hours)
         return (
             self.session.query(ConnectionLog)
             .filter(
@@ -494,7 +495,7 @@ class ConnectionLogRepository(BaseRepository):
 
     def get_connection_stats(self, user_id: int, days: int = 7) -> Dict[str, Any]:
         """Get connection statistics for user"""
-        cutoff = datetime.utcnow() - timedelta(days=days)
+        cutoff = utc_now() - timedelta(days=days)
 
         logs = (
             self.session.query(ConnectionLog)
