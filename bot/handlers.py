@@ -192,11 +192,11 @@ class CommandHandlers:
         profile_text = (
             f"*👤 User Profile*\n\n"
             f"Telegram ID: `{db_user.telegram_id}`\n"
-            f"Username: @{db_user.telegram_username or 'None'}\n"
+            f"Username: @{escape_markdown(db_user.telegram_username or 'None')}\n"
             f"Member since: {db_user.created_at.strftime('%Y-%m-%d')}\n\n"
             f"*MT5 Account:*\n"
             f"Account: `{db_user.mt5_account_id}`\n"
-            f"Server: {db_user.mt5_server}\n"
+            f"Server: {escape_markdown(db_user.mt5_server)}\n"
             f"Status: {'✅ Connected' if db_user.mt_connected else '❌ Disconnected'}\n\n"
             f"*Subscription:*\n"
             f"Plan: *{db_user.subscription_tier.upper()}*\n"

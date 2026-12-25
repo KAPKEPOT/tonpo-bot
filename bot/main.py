@@ -226,7 +226,8 @@ class Bot:
             ("profile", self.command_handlers.profile),
             ("upgrade", self.command_handlers.upgrade),
         ]:
-            app.add_handler(CommandHandler(cmd, self.auth_middleware.wrap(handler)))
+            #app.add_handler(CommandHandler(cmd, self.auth_middleware.wrap(handler)))
+            app.add_handler(CommandHandler(cmd, self.rate_limiter.wrap(cmd)(self.auth_middleware.wrap(handler))))
 
         # Callback query router
         app.add_handler(CallbackQueryHandler(self._handle_callback))

@@ -113,14 +113,14 @@ class RateLimitMiddleware:
         try:
             from services.subscription import SubscriptionService
             from database.database import db_manager
-
-            sub_service = SubscriptionService(db_manager.get_session())
-            plan = sub_service.get_user_plan(user_id)
-            if plan and plan.rate_limit_per_second:
-                # Scale limits by plan's rate_limit_per_second relative to default (1)
-                multiplier = plan.rate_limit_per_second
-                limit = limit * multiplier
-
+            db = db_manager.get_session()
+            
+            try:
+                plan = SubscriptionService(db).get_user_plan(user_id)
+                if plan and plan.rate_limit_per_second:
+                    limit = limit * plan.rate_limit_per_second
+            finally:
+                db.close()
         except Exception:
             pass  # Fall back to default limits
 
