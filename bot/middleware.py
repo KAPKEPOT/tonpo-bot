@@ -15,6 +15,7 @@ from services.cache import CacheService, CacheKeys
 from services.notification import NotificationService
 from services.monitoring import MonitoringService
 from config.settings import settings
+from utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ class AuthMiddleware:
                 return None
 
             # Update last active timestamp
-            user.last_active = datetime.now(timezone.utc)
+            user.last_active = utc_now()
             self.db.commit()
 
             # Call the original handler with ALL arguments
