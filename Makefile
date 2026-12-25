@@ -1,4 +1,4 @@
-.PHONY: help install dev-install run run-dev migrate create-migration test lint format clean docker-up docker-down
+.PHONY: help install dev-install run run-dev migrate create-migration test lint format check clean docker-up docker-down
 
 help:
 	@echo "Available commands:"
@@ -37,13 +37,18 @@ test:
 	pytest tests/ -v --cov=. --cov-report=term
 
 lint:
-	flake8 .
+	ruff check .
 	mypy .
 
 format:
-	black .
-	isort .
-
+	ruff check --fix .
+	ruff format .
+	
+check:
+    ruff check .
+    ruff format --check .
+    mypy .
+    
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
