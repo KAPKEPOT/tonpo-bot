@@ -1,4 +1,4 @@
-# fx/database/migrations/versions/007_add_payment_requests.py
+# tnp/database/migrations/versions/007_add_payment_requests.py
 """add payment_requests table for crypto payments
 
 Revision ID: 007

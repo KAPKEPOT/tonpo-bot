@@ -1,4 +1,4 @@
-# fx/services/signal_processor.py
+# tnp/services/signal_processor.py
 import re
 import hashlib
 from typing import Optional, Dict, Any, List, Tuple
@@ -8,6 +8,8 @@ import logging
 from core.models import TradeSignal
 from config.constants import OrderType, PIP_MULTIPLIERS, JPY_SYMBOLS
 from config.settings import settings
+from utils.clock import utc_now
+from core.pips import pip_size
 
 logger = logging.getLogger(__name__)
 
@@ -87,15 +89,7 @@ class SignalValidator:
 
     def _get_pip_multiplier(self, symbol: str) -> float:
         """Get pip multiplier for symbol"""
-        if symbol == "XAUUSD":
-            return PIP_MULTIPLIERS["XAUUSD"]
-        elif symbol == "XAGUSD":
-            return PIP_MULTIPLIERS["XAGUSD"]  # 0.001
-        elif any(jpy in symbol for jpy in JPY_SYMBOLS):
-            return 0.01
-        else:
-            return PIP_MULTIPLIERS["forex"]
-
+        return pip_size(symbol)
 
 class SignalProcessor:
     """
@@ -125,11 +119,16 @@ class SignalProcessor:
                     # Add metadata
                     signal.metadata = {
                         "source": source,
-                        "received_at": datetime.utcnow(),
+                        "received_at": utc_now(),
                         "raw_text": text,
                         "hash": self._calculate_hash(text),
                     }
+                    errors = signal.validate()
+                    if errors:
+                        raise SignalValidationError("; ".join(errors))
                     return signal
+            except SignalValidationError:
+                raise
             except Exception as e:
                 logger.debug(f"Parser {parser_name} failed: {e}")
                 continue
@@ -174,10 +173,15 @@ class SignalProcessor:
             if "NOW" in entry_line:
                 entry = None  # Market order
             else:
+                if not lines[1].upper().startswith("ENTRY"):
+                    return None
                 entry = float(entry_line.split()[-1])
 
             # Parse stop loss
-            stop_loss = float(lines[2].split()[-1])
+            sl_parts = lines[2].upper().split(),
+            if sl_parts[0] != "SL":
+                return None,
+            stop_loss = float(sl_parts[-1])
 
             # Parse take profits (at least 1, max 2)
             take_profits = []
@@ -289,13 +293,13 @@ class SignalProcessor:
 
             return TradeSignal(
                 order_type=order_type,
-                symbol=data["symbol"],
+                symbol=data["symbol"].upper(),
                 entry=entry,
                 stop_loss=float(data["stop_loss"]),
                 take_profits=[float(tp) for tp in data["take_profits"]],
             )
 
-        except (json.JSONDecodeError, ValueError, KeyError) as e:
+        except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError) as e:
             logger.debug(f"JSON format parsing failed: {e}")
             return None
 
@@ -318,7 +322,7 @@ class SignalProcessor:
             if (
                 recent.symbol == signal.symbol
                 and recent.order_type == signal.order_type
-                and abs(recent.stop_loss - signal.stop_loss) < 0.0001
+                and abs(recent.stop_loss - signal.stop_loss) < pip_size(signal.symbol)
             ):
                 return True
         return False
@@ -335,15 +339,8 @@ class SignalEnricher:
     def add_pip_values(self, signal: TradeSignal) -> Dict[str, Any]:
         """Add pip values to signal"""
         # Determine pip multiplier
-        if signal.symbol == "XAUUSD":
-            multiplier = 0.1
-        elif signal.symbol == "XAGUSD":
-            multiplier = 0.001
-        elif "JPY" in signal.symbol:
-            multiplier = 0.01
-        else:
-            multiplier = 0.0001
-
+        multiplier = pip_size(signal.symbol)
+        
         # Calculate SL in pips
         if signal.entry:
             sl_pips = abs(signal.stop_loss - signal.entry) / multiplier

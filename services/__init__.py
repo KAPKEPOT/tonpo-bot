@@ -1,8 +1,4 @@
-# fx/services/__init__.py
-"""
-Services package for business logic
-"""
-
+# tnp/services/__init__.py
 from .auth import AuthService, EncryptionService
 from .signal_processor import SignalProcessor, SignalValidator
 from .notification import NotificationService

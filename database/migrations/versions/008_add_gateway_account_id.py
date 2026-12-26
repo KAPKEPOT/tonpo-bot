@@ -1,4 +1,4 @@
-# database/migrations/versions/008_add_gateway_account_id.py
+# tnp/database/migrations/versions/008_add_gateway_account_id.py
 """add gateway_account_id
 
 Revision ID: 008

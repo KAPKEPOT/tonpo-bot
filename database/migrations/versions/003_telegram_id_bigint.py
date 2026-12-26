@@ -1,4 +1,4 @@
-# fx/database/migrations/versions/003_telegram_id_bigint.py
+# tnp/database/migrations/versions/003_telegram_id_bigint.py
 """alter telegram_id to bigint
 
 Revision ID: 003

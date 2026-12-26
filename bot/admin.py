@@ -1,4 +1,4 @@
-# fx/bot/admin.py
+# tnp/bot/admin.py
 import logging
 from telegram import Update
 from telegram.constants import ParseMode

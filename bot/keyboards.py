@@ -1,4 +1,4 @@
-# fx/bot/keyboards.py
+#tnp/bot/keyboards.py
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from typing import List, Dict, Any
 

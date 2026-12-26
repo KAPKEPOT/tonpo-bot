@@ -1,4 +1,4 @@
-# fx/services/notification.py
+# tnp/services/notification.py
 from typing import Dict, Any, Optional, List
 from datetime import datetime
 import asyncio
@@ -75,7 +75,7 @@ class NotificationService:
                 "Upgrade again: /upgrade"
             ),
             "welcome": (
-                "🎉 **Welcome to FX Signal Copier!**\n\n"
+                "🎉 **Welcome to Tonpo Bot!**\n\n"
                 "Your MT5 account has been connected.\n"
                 "Start trading with /trade\n"
                 "View settings with /settings"

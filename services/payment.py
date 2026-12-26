@@ -1,4 +1,4 @@
-# fx/services/payment.py
+# tnp/services/payment.py
 # This module handles user upgrades via crypto payments.
 #
 # IMPORTANT: Blockchain detection is handled by Billing service.
@@ -94,7 +94,8 @@ class BillingClient:
         Initialize Billing client.
 
         Args:
-            billing_url: Base URL of Billing service (e.g., https://billing.tonpo.io)
+            billing_url: Base URL of Billing service (e.g., https://billing.tonpo.cloud
+            for now use https://billing.cipherbridge.cloud)
             api_key: API key for authentication (X-API-Key header)
             timeout: Request timeout in seconds
         """
