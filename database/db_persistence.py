@@ -92,8 +92,7 @@ class DBPersistence(BasePersistence):
             logger.error(f"DBPersistence: failed to load state, starting fresh: {e}")
             self._loaded = True  # don't retry on every call
 
-    # ── Conversations ──────────────────────────────────────────────────────────
-
+    # Conversations
     async def get_conversations(self, name: str) -> ConversationDict:
         self._ensure_loaded()
         return self._conversations.get(name, {})
@@ -122,22 +121,29 @@ class DBPersistence(BasePersistence):
         }
         _save(_CONV_KEY, serializable)
 
-    # ── User data ──────────────────────────────────────────────────────────────
-
+    #  User data
     async def get_user_data(self) -> Dict[int, Dict]:
         self._ensure_loaded()
         return deepcopy(self._user_data)
 
+    _SECRET_KEYS = ("mt5_password",)
+
+    def _persistable(self) -> Dict:
+        """Copy of user_data with secret keys removed, safe to write to the database."""
+        return {
+            uid: {k: v for k, v in d.items() if k not in self._SECRET_KEYS}
+            for uid, d in self._user_data.items()
+        }
+        
     async def update_user_data(self, user_id: int, data: Dict) -> None:
         self._ensure_loaded()
         self._user_data[user_id] = data
-        _save(_USER_KEY, self._user_data)
+        _save(_USER_KEY, self._persistable())
 
     async def refresh_user_data(self, user_id: int, user_data: Dict) -> None:
         pass  # in-memory copy is always current
 
-    # ── Chat data ──────────────────────────────────────────────────────────────
-
+    # Chat data 
     async def get_chat_data(self) -> Dict[int, Dict]:
         self._ensure_loaded()
         return deepcopy(self._chat_data)
@@ -150,8 +156,7 @@ class DBPersistence(BasePersistence):
     async def refresh_chat_data(self, chat_id: int, chat_data: Dict) -> None:
         pass
 
-    # ── Bot data ───────────────────────────────────────────────────────────────
-
+    #  Bot data
     async def get_bot_data(self) -> Dict:
         self._ensure_loaded()
         return deepcopy(self._bot_data)
@@ -164,8 +169,7 @@ class DBPersistence(BasePersistence):
     async def refresh_bot_data(self, bot_data: Dict) -> None:
         pass
 
-    # ── Callback data ──────────────────────────────────────────────────────────
-
+    #  Callback data
     async def get_callback_data(self) -> Optional[CDCData]:
         self._ensure_loaded()
         return deepcopy(self._callback_data)
@@ -175,15 +179,14 @@ class DBPersistence(BasePersistence):
         self._callback_data = data
         _save(_CALLBACK_KEY, data)
 
-    # ── Drop data ──────────────────────────────────────────────────────────────
-
+    #  Drop data 
     async def drop_chat_data(self, chat_id: int) -> None:
         self._chat_data.pop(chat_id, None)
         _save(_CHAT_KEY, self._chat_data)
 
     async def drop_user_data(self, user_id: int) -> None:
         self._user_data.pop(user_id, None)
-        _save(_USER_KEY, self._user_data)
+        _save(_USER_KEY, self._persistable())
 
     async def flush(self) -> None:
         """Called on shutdown — all writes are already committed per-update."""

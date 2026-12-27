@@ -48,7 +48,7 @@ class User(Base):
 
     # MetaTrader credentials (encrypted at application level)
     mt5_account_id = Column(String(50), nullable=False)
-    mt5_password = Column(Text, nullable=False)  # Will be encrypted
+    # MetaTrader credentials are held by the gateway; the bot stores only routing data
     mt5_server = Column(String(100), nullable=False)
     metaapi_token = Column(Text, nullable=True)  # Optional personal token
 
