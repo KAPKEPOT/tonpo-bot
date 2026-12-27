@@ -12,7 +12,6 @@ from telegram.ext import (
 from sqlalchemy.orm import Session
 
 from database.repositories import UserRepository
-#from services.auth import AuthService, EncryptionService
 
 from core.validators import CredentialsValidator
 
@@ -134,9 +133,9 @@ class RegistrationHandler:
 
         confirm_text = (
             "*Please confirm your credentials:*\n\n"
-            f"Account ID: `{context.user_data['mt5_account']}`\n"
+            f"Account ID: `{context.user_data.get('mt5_account', '')}`\n"
             f"Server: {server}\n"
-            f"Password: {'•' * len(context.user_data['mt5_password'])}\n\n"
+            f"Password: {'•' * len(self._pending_passwords.get(update.effective_user.id, ''))}\n\n"
             "Is this correct?"
         )
 
@@ -177,8 +176,16 @@ class RegistrationHandler:
 
         # Pull from memory — will be wiped immediately after use
         account = context.user_data.pop("mt5_account")
-        password = self._pending_passwords.pop(user_id)
-        server = context.user_data.pop("mt5_server")
+        password = self._pending_passwords.pop(user_id, None)
+        if password is None:
+            await update.callback_query.edit_message_text(
+                "Your registration session expired. Please start again with /register."
+            )
+            context.user_data.clear()
+            return ConversationHandler.END
+        server = context.user_data.pop("mt5_server", None)
+        if server is None:
+            return ConversationHandler.END
 
         try:
             if not self.execution_provider:
