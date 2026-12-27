@@ -13,7 +13,6 @@ from telegram.ext import (
 from sqlalchemy.orm import Session
 
 from database.repositories import UserRepository, SettingsRepository
-from services.auth import AuthService
 from bot.keyboards import (
     get_settings_keyboard,
     get_risk_settings_keyboard,
@@ -52,8 +51,7 @@ class SettingsHandler:
         self.execution_provider = execution_provider
         self.user_repo = UserRepository(db_session)
         self.settings_repo = SettingsRepository(db_session)
-        self.auth_service = AuthService(db_session)
-
+        
     async def start(self, update: Update, context: CallbackContext) -> int:
         """Start settings menu"""
         user_id = update.effective_user.id
