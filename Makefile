@@ -1,19 +1,23 @@
-.PHONY: help install dev-install run run-dev migrate create-migration test lint format check clean docker-up docker-down
+.PHONY: help install dev-install run run-dev migrate create-migration test lint format check clean docker-up docker-down status start-services stop-services
 
 help:
 	@echo "Available commands:"
-	@echo "  make install          - Install production dependencies"
-	@echo "  make dev-install      - Install development dependencies"
-	@echo "  make run              - Run the bot"
-	@echo "  make run-dev          - Run bot in development mode"
-	@echo "  make migrate          - Run database migrations"
-	@echo "  make create-migration - Create new migration"
-	@echo "  make test             - Run tests"
-	@echo "  make lint             - Run linters"
-	@echo "  make format           - Format code"
-	@echo "  make clean            - Clean cache files"
-	@echo "  make docker-up        - Start Docker services"
-	@echo "  make docker-down      - Stop Docker services"
+	@echo "  make install           - Install production dependencies"
+	@echo "  make dev-install       - Install development dependencies"
+	@echo "  make run               - Run the bot"
+	@echo "  make run-dev           - Run the bot in development mode"
+	@echo "  make migrate           - Run database migrations"
+	@echo "  make create-migration  - Create a new migration (message=\"...\")"
+	@echo "  make test              - Run tests"
+	@echo "  make lint              - Run linters"
+	@echo "  make format            - Format code"
+	@echo "  make check             - Run all checks (ruff, format check, mypy)"
+	@echo "  make clean             - Remove cache files"
+	@echo "  make docker-up         - Start Docker services"
+	@echo "  make docker-down       - Stop Docker services"
+	@echo "  make start-services    - Start PostgreSQL and Redis"
+	@echo "  make stop-services     - Stop PostgreSQL and Redis"
+	@echo "  make status            - Show PostgreSQL and Redis status"
 
 install:
 	pip install -r requirements.txt
@@ -41,14 +45,14 @@ lint:
 	mypy .
 
 format:
-	ruff check --fix .
+	ruff check . --fix
 	ruff format .
-	
+
 check:
-    ruff check .
-    ruff format --check .
-    mypy .
-    
+	ruff check .
+	ruff format --check .
+	mypy .
+
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
@@ -59,6 +63,12 @@ clean:
 	find . -type d -name "*.egg" -exec rm -rf {} +
 	find . -type d -name ".pytest_cache" -exec rm -rf {} +
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
+
+docker-up:
+	docker compose up -d
+
+docker-down:
+	docker compose down
 
 start-services:
 	sudo systemctl start postgresql redis-server
