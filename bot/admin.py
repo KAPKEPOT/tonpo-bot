@@ -1,5 +1,6 @@
 # tnp/bot/admin.py
 import logging
+import asyncio
 from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import (
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 class AdminHandler:
     def __init__(self, db_session: Session, bot):
+        self._broadcast_tasks: set = set()
         self.db = db_session
         self.bot = bot
         self.user_repo = UserRepository(db_session)
@@ -353,7 +355,9 @@ class AdminHandler:
             elif action == "broadcast":
                 # Execute broadcast
                 message = context.user_data["broadcast_message"]
-                asyncio.create_task(self._execute_broadcast(message))
+                task = asyncio.create_task(self._execute_broadcast(message))
+                self._broadcast_tasks.add(task)
+                task.add_done_callback(self._broadcast_tasks.discard)
                 await query.edit_message_text("✅ Broadcast started.")
 
             # Clear pending
@@ -367,15 +371,19 @@ class AdminHandler:
 
     async def _execute_broadcast(self, message: str):
         """Execute broadcast to all users"""
-        result = await self.notification.broadcast(message)
-
-        # Notify admins
-        for admin_id in self.admin_ids:
-            await self.bot.send_message(
-                chat_id=admin_id,
-                text=f"📢 Broadcast complete: {result['success']} delivered, {result['failed']} failed",
-            )
-
+        try:
+            result = await self.notification.broadcast(message)
+            
+            # Notify admins
+            for admin_id in self.admin_ids:
+                await self.bot.send_message(
+                    chat_id=admin_id,
+                    text=f"📢 Broadcast complete: {result['success']} delivered, {result['failed']} failed",                   
+                )
+                pass
+        except Exception as e:
+                logger.error(f"Broadcast failed: {e}", exc_info=True)
+                
     async def stats(self, update: Update, context: CallbackContext):
         """Quick stats command"""
         system_stats = self.monitoring.get_performance_report()
@@ -401,7 +409,9 @@ class AdminHandler:
         message = " ".join(context.args)
 
         # Start broadcast
-        asyncio.create_task(self._execute_broadcast(message))
+        task = asyncio.create_task(self._execute_broadcast(message))
+        self._broadcast_tasks.add(task)
+        task.add_done_callback(self._broadcast_tasks.discard)
         await update.message.reply_text("📢 Broadcast started.")
 
     async def handle_callback(self, update: Update, context: CallbackContext) -> None:
