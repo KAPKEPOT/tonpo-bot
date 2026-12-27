@@ -12,7 +12,7 @@ from telegram.ext import (
 from sqlalchemy.orm import Session
 
 from database.repositories import UserRepository
-from services.auth import AuthService, EncryptionService
+#from services.auth import AuthService, EncryptionService
 
 from core.validators import CredentialsValidator
 
@@ -36,9 +36,9 @@ class RegistrationHandler:
         self.db = db_session
         self.bot = bot
         self.user_repo = UserRepository(db_session)
-        self.auth_service = AuthService(db_session)
-        self.encryption = EncryptionService()
-
+        
+        # Passwords live only in process memory, never in context.user_data
+        self._pending_passwords: dict[int, str] = {}
         # Initialize execution provider
         self.execution_provider = None  # injected by main.py after startup
 
@@ -50,7 +50,8 @@ class RegistrationHandler:
     async def start(self, update: Update, context: CallbackContext) -> int:
         """Start the registration process"""
         user = update.effective_user
-
+        
+        self._pending_passwords.pop(update.effective_user.id, None)
         # Clear any stale conversation state from a previous interrupted session
         context.user_data.clear()
 
@@ -108,7 +109,7 @@ class RegistrationHandler:
             await update.message.reply_text(f"❌ {error}\nPlease try again:")
             return ENTER_PASSWORD
 
-        context.user_data["mt5_password"] = password
+        self._pending_passwords[update.effective_user.id] = password
         await update.message.reply_text(
             "✅ Password received!\n\n"
             "Finally, enter your **MT5 server name**:\n"
@@ -176,7 +177,7 @@ class RegistrationHandler:
 
         # Pull from memory — will be wiped immediately after use
         account = context.user_data.pop("mt5_account")
-        password = context.user_data.pop("mt5_password")
+        password = self._pending_passwords.pop(user_id)
         server = context.user_data.pop("mt5_server")
 
         try:
@@ -335,6 +336,8 @@ class RegistrationHandler:
         await update.message.reply_text(
             "❌ Registration cancelled. Use /register to start over."
         )
+        
+        self._pending_passwords.pop(update.effective_user.id, None)
 
         # Clear any stored data
         context.user_data.clear()
